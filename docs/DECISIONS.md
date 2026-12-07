@@ -30,3 +30,17 @@ the API so new requests recheck authorization. Use operator-seeded synthetic
 originals and retain SHA-256 as stored provenance. Revisit hosted object storage
 and upload, integrity verification, retention, and audit workflows when those
 slices are approved.
+
+## Phase 1 local ingestion — 2026-12-07
+
+Owner approved a synthetic local upload and extraction slice. Keep the existing
+OIDC sessions and document ACL model. Use streamed multipart uploads and a
+PostgreSQL-leased queue with no separate broker. Keep staged originals in
+private quarantine. Hash before acceptance and verify size and hash again in a
+separate Node parser process with bounded time, heap, and output. Use PDF.js
+for text-based PDFs and strict UTF-8 for plain text. Store extraction results
+against the document version and publish the original only when the job
+publishes. PDF text order and coverage depend on the file's internal text
+layer. The first local workflow measures extraction and permissions with
+synthetic fixtures. OCR, malware screening, and external translation remain
+separate approval decisions.

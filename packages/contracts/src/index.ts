@@ -43,3 +43,24 @@ export const privateDocumentSchema = z.strictObject({
 });
 
 export const privateDocumentListSchema = z.array(privateDocumentSchema);
+
+export const extractedAnchorSchema = z.strictObject({
+  kind: z.enum(["page", "line"]),
+  number: z.number().int().positive(),
+  text: z.string(),
+});
+
+export const ingestionStatusSchema = z.enum([
+  "queued",
+  "processing",
+  "ready",
+  "needs_ocr",
+  "failed",
+]);
+
+export const ingestionJobSchema = z.strictObject({
+  documentId: z.uuid(),
+  status: ingestionStatusSchema,
+  version: z.number().int().positive().nullable(),
+  anchors: z.array(extractedAnchorSchema).nullable(),
+});

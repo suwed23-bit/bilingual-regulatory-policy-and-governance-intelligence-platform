@@ -134,3 +134,99 @@ fast-forward preserved the separately added `NEXT_TASK.md`. This commit includes
 the files, migration, rollback, and test evidence listed above. The release
 applies no remote migrations and starts no deployment. The broader sequencing
 proposal remains in `NEXT_TASK.md`.
+
+## Phase 1 local PDF and text ingestion — 2026-12-07
+
+The owner replied “proceed” to local private PDF and text upload, bounded
+extraction, and the minimal library UI. Work began on clean `main` at
+`92d49d8`. The GitHub Actions run for that base passed.
+
+- API: `apps/api/src/ingestion.ts`, `ingestion-worker.ts`,
+  `ingestion-parser.ts`, `documents.ts`, `identity.ts`, and `server.ts`.
+  Streams into private quarantine, applies limits and origin and membership
+  checks, stores idempotency and leased job state, and publishes version-bound
+  anchors and immutable originals. Runtime mutation is opt-in.
+- Data and contracts: `infra/db/migrations/003_ingestion.up.sql` and
+  `003_ingestion.down.sql`, `packages/contracts/src/index.ts`, and
+  `fixtures/synthetic/ingestion/{english.pdf,dhivehi.txt}`.
+- UI: `apps/web/src/library.tsx`, `workspaces.tsx`, and `styles.css`.
+  Authorized users can upload, see progress and processing state, and review text.
+- Dependencies, tests, and records: `package.json`, `package-lock.json`,
+  `apps/api/src/ingestion.test.ts`, `tests/e2e/ingestion.spec.ts`,
+  `README.md`, `docs/DECISIONS.md`, and this handoff.
+
+Local-only limits are 5 MiB per file, 40 PDF pages, 5,000 text lines, 50 jobs
+per workspace, four concurrent uploads per API process, and one parser at a
+time per API process with a 12-second timeout and one retry. The worker checks
+the stored hash before extraction. The subprocess uses a wall-time limit, a
+128 MiB V8 old-space limit, a buffered-output cap, and restricted file access.
+This slice is limited to synthetic input. It performs no malware screening
+and no OCR.
+PDF source order and coverage rely on the PDF text layer. An ambiguous
+database commit or abrupt process death can leave a quarantine file. See the
+README for offline reconciliation before removal. The preview and existing
+document reads can run with ingestion disabled.
+
+Migration verification used
+`docker exec -i policybridge-ingestion-test psql -v ON_ERROR_STOP=1 -U policybridge_migrator -d policybridge`
+on disposable PostgreSQL 17 with identity and document migrations and seeds,
+then `003_ingestion.up.sql`, `003_ingestion.down.sql`, and
+`003_ingestion.up.sql`. Each passed. No remote migration ran. Unset
+`PB_INGESTION_ENABLED` and restart for runtime rollback. The down migration
+drops job state and extracted text and revokes runtime insert privileges.
+It retains document rows, versions, grants, and files. Back up both the
+database and private files before destructive rollback.
+
+`npm install @fastify/multipart pdfjs-dist` completed. `npm run format:check`,
+`npm run lint`, `npm run typecheck`, `npm run test:unit`, `npm run build`,
+`npm run security:check`, and `git diff --check` passed. The npm audit reported
+zero vulnerabilities. An early type check found an outdated PDF.js option,
+which was removed. Parser subprocess I/O needed unrestricted execution in this
+workspace sandbox, while the child retained its own Node file permissions.
+
+With disposable admin and runtime database URLs under the `PB_DOCUMENT_TEST_*`
+and `PB_INGESTION_TEST_*` variables,
+`node --import tsx --test --test-concurrency=1 apps/api/src/*.test.ts` passed
+all four tests. The ingestion suite exercised the exact PDF page and Dhivehi
+line anchors, original bytes, cross-tenant access, revoked grants, replay and
+key conflicts, upload size and format rejection, invalid PDF retries, an
+OCR-required PDF, an expired final lease, storage failure, and transaction
+rollback with staged-file cleanup after an injected database write denial.
+
+With the temp Chromium and Ubuntu libraries,
+`PLAYWRIGHT_BROWSERS_PATH=/tmp/policybridge-document-browsers LD_LIBRARY_PATH=/tmp/policybridge-document-libs/root/usr/lib/x86_64-linux-gnu npm run test:e2e -- foundation --output=test-results/ingestion-foundation`
+passed all 21 foundation tests. A local sample using `os.wait4` on the
+standalone parser measured 1.464 s wall time, 0.457 s CPU, and 104,016 KiB peak
+RSS for the English PDF, and 0.582 s wall time, 0.148 s CPU, and 69,008 KiB
+peak RSS for the Dhivehi text. These single-fixture samples are not a load
+benchmark. `gzip -cn dist/web/assets/*.js | wc -c` reported 96,227 bytes, below
+the proposed 250 KiB initial JavaScript budget. A standalone
+`node --import tsx --input-type=module` verification called `extractOriginal`
+on the synthetic PDF, paused its own child with `SIGSTOP`, and verified that
+the watchdog killed and reaped it after 12,014 ms.
+
+`PLAYWRIGHT_BROWSERS_PATH=/tmp/policybridge-document-browsers LD_LIBRARY_PATH=/tmp/policybridge-document-libs/root/usr/lib/x86_64-linux-gnu npm run test:e2e -- identity ingestion --output=test-results/ingestion-browser`
+passed all three authenticated browser tests with disposable PostgreSQL,
+Keycloak, and a temporary private root. The final layout rerun finished in
+30.9 seconds. The tests signed in both tenants, uploaded both fixtures with
+keyboard submission, checked exact extracted text and anchors, and verified
+cross-tenant denial. The output contains eight library screenshots, covering
+390 px and 1440 px, light and dark, and both directions. Automated axe checks
+reported zero violations and no page overflow in those cases. Manual
+screen-reader and qualified Dhivehi review remain open. The disposable
+containers were stopped at the end of verification.
+
+Next proposed task for separate approval is a Dhivehi ↔ English translation
+benchmark and a minimal side-by-side draft review for extracted clauses.
+`NEXT_TASK.md` records the broader sequence.
+
+## Ingestion release record — 2026-12-07
+
+The owner approved committing and pushing this ingestion slice directly to
+`origin/main` from `92d49d8`. The commit includes the files, local migration,
+rollback instructions, and verification above. Ingestion is opt-in. The push
+does not apply migrations or deploy a service.
+
+The staged text whitespace check excludes the synthetic PDF. Its fixed-width
+cross-reference records use prescribed trailing spaces, and the staged PDF
+was compared byte-for-byte with the tested fixture.

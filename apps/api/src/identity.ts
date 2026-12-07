@@ -10,6 +10,7 @@ import {
   workspaceSchema,
 } from "../../../packages/contracts/src/index.js";
 import { registerDocuments } from "./documents.js";
+import { startIngestionWorker } from "./ingestion-worker.js";
 import type { AuthConfig } from "./auth-config.js";
 
 const loginLifetime = 300;
@@ -24,6 +25,7 @@ export async function registerIdentity(
   app: FastifyInstance,
   config: AuthConfig,
   documentRoot?: string,
+  ingestionEnabled = false,
 ) {
   const origin = new URL(config.origin);
   const callback = new URL("/api/v1/auth/callback", origin);
@@ -68,7 +70,16 @@ export async function registerIdentity(
     return result.rows[0]?.user_id;
   }
 
-  if (documentRoot) registerDocuments(app, db, principal, documentRoot);
+  if (documentRoot) {
+    registerDocuments(
+      app,
+      db,
+      principal,
+      documentRoot,
+      ingestionEnabled ? origin.origin : undefined,
+    );
+    if (ingestionEnabled) startIngestionWorker(app, db, documentRoot);
+  }
 
   app.get("/api/v1/auth/session", async (request) =>
     identitySchema.parse({

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PrivateLibrary } from "./library.js";
 import {
   identitySchema,
   workspaceListSchema,
@@ -162,6 +163,13 @@ export function WorkspaceAccess({ locale }: { locale: Preferences["locale"] }) {
             </p>
           )}
           {detailError && <p role="alert">{copy[detailError]}</p>}
+          {detail && (
+            <PrivateLibrary
+              key={detail.id}
+              workspace={detail}
+              locale={locale}
+            />
+          )}
         </>
       )}
     </section>

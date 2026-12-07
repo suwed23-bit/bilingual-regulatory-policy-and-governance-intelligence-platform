@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
+import { registerIngestion } from "./ingestion.js";
 import {
   privateDocumentListSchema,
   privateDocumentSchema,
@@ -69,12 +70,24 @@ export function registerDocuments(
   db: Pool,
   principal: (request: FastifyRequest) => Promise<string | undefined>,
   root: string,
+  ingestionOrigin?: string,
 ) {
   const base = "/api/v1/workspaces/:workspaceId/documents";
   app.register(async (routes) => {
     routes.addHook("onRequest", async (_request, reply) => {
       reply.header("Cache-Control", "private, no-store");
     });
+    if (ingestionOrigin) {
+      await registerIngestion(
+        routes,
+        db,
+        principal,
+        root,
+        ingestionOrigin,
+        base,
+        authorized,
+      );
+    }
     routes.get(base, async (request, reply) => {
       const user = await principal(request);
       if (!user) return reply.code(401).send({ code: "UNAUTHENTICATED" });

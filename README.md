@@ -85,3 +85,50 @@ The identity end-to-end command also exercises document download and revocation
 when the document root is set. Unset the root and restart the API to disable
 document routes without touching data. The down migration drops document
 metadata, versions, and grants, while stored files remain in place.
+
+## Local PDF and text ingestion
+
+After setting up the disposable identity and private-document database above,
+apply the ingestion migration and restart the API with ingestion enabled:
+
+```sh
+docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U policybridge_migrator -d policybridge < infra/db/migrations/003_ingestion.up.sql
+export PB_INGESTION_ENABLED=true
+npm run dev:api
+```
+
+Use the local identity origin `http://localhost:5173`. Sign in with a synthetic
+editor, admin, or owner and select a workspace to open the private library.
+Upload the English PDF and the Dhivehi UTF-8 text file under
+`fixtures/synthetic/ingestion/`. Uploads begin restricted to the uploader.
+The API allows PDF and TXT files up to 5 MiB, with at most 40 PDF pages or 5,000
+text lines. An empty PDF extraction is marked as requiring OCR. The local
+worker runs one parser process at a time with a 12-second timeout. Failed jobs
+are retried once. The library stops automatic status checks and offers manual
+refresh when a job remains queued or processing.
+
+The API uses a same-origin multipart `POST` to the workspace documents endpoint
+with one `file` part and a UUID `Idempotency-Key`. An identical retry returns
+the first document ID. The app limits concurrent uploads and the number of
+ingestion records per workspace. Downloads become available after the parser
+publishes the immutable original. Only approved local synthetic files belong
+in this slice. OCR, malware screening, DOCX, translation, and production
+storage are separate work.
+
+With the tests pointed at the disposable database, set
+`PB_INGESTION_TEST_ADMIN_URL` and `PB_INGESTION_TEST_APP_URL` to the migrator
+and runtime URLs and run
+`node --import tsx --test --test-concurrency=1 apps/api/src/*.test.ts`.
+The sequential setting prevents the synthetic membership revocation tests
+from racing each other. With the identity and ingestion variables above set,
+run `npm run test:e2e -- identity ingestion` with the dev servers stopped so
+Playwright can start them.
+
+To disable new uploads and the worker, unset `PB_INGESTION_ENABLED` and restart
+the API. Existing authorized original downloads continue through the private
+document routes. Migration `003_ingestion.down.sql` drops job state and
+extracted text, revokes runtime insert grants, and retains document metadata
+and originals. Back up the database and private root before rollback. If a
+process dies during an ambiguous database commit, an unreferenced
+`.quarantine-` file may remain. Reconcile its UUID with `ingestion_jobs` while
+the API is stopped before removing any file.

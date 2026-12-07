@@ -161,3 +161,71 @@ select {
   color: var(--accent);
   font: inherit;
 }
+
+.private-library {
+  display: grid;
+  gap: 0.75rem;
+  min-inline-size: 0;
+}
+
+.private-library form,
+.private-library li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+}
+
+.private-library form {
+  align-items: end;
+}
+
+.private-library label {
+  margin: 0;
+}
+
+.private-library input {
+  display: block;
+  max-inline-size: 100%;
+  font: inherit;
+}
+
+.private-library ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.private-library li {
+  align-items: center;
+  border-block-end: 1px solid var(--border);
+  padding-block: 0.5rem;
+}
+
+.private-library li bdi {
+  flex: 1 1 12rem;
+  overflow-wrap: anywhere;
+}
+
+.private-library a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--accent);
+}
+
+.private-library [aria-pressed="true"] {
+  border-color: var(--accent);
+}
+
+.library-extraction {
+  min-inline-size: 0;
+  border-inline-start: 2px solid var(--border);
+  padding-inline-start: 0.85rem;
+}
+
+.private-library pre {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font: inherit;
+}

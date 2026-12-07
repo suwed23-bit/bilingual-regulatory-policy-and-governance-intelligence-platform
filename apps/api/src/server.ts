@@ -26,7 +26,10 @@ try {
         );
       }
     }
-    await registerIdentity(app, config, documentRoot);
+    const ingestionEnabled = process.env.PB_INGESTION_ENABLED === "true";
+    if (ingestionEnabled && !documentRoot)
+      throw new Error("Ingestion requires private storage");
+    await registerIdentity(app, config, documentRoot, ingestionEnabled);
   } else
     app.get("/api/v1/auth/session", async () => ({
       enabled: false,
