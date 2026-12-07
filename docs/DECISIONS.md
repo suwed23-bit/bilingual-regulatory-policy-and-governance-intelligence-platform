@@ -109,3 +109,26 @@ comparison. Its pinned upstream listing shows a 1.2 GB PyTorch pickle
 checkpoint and no verified SafeTensors weight file. Require a vetted,
 provenance-linked alternative export or a separately approved conversion
 before real training. No base model was downloaded in this slice.
+
+## DLCP source and model evidence — 2026-12-07
+
+The owner approved fast-forwarding to `cb6e318`, verifying rights evidence,
+preparing acquisition and drafting permission requests. Start rights
+review with the Education Act 24/2020 and Tatoeba's Dhivehi general
+sentences. Both remain pending. The Ministry publication index provides
+matched Act numbers, with translation status and exact amendment
+coverage to verify. Tatoeba's public count of 58 Dhivehi sentences does
+not establish direct bilingual pair coverage. The existing Constitution
+candidate needs a same-edition match. Keep Neobe and Nau SFT excluded
+from the commercial pilot. Collect permission evidence and authorize
+the first source set before importing.
+
+Use mT5-small conversion commit `ac245b7b0958fe4b841d4a8d606664045eaee9a8`
+as the first SafeTensors candidate for a separately approved download.
+The published pointer identifies 1,200,729,608 bytes and SHA-256
+`221c1cf081d4b8d4da8c9e6b8070c6b2f4d601213e64f90723155ec923d8124d`.
+Verify local bytes and auxiliary assets at the immutable revision before
+loading. Treat the conversion as a candidate linked to the upstream
+parent, with no model approval or training authorization implied.
+Defer the Corpus Studio until a source clears and governed review is
+ready. Preserve the CLI as the first acquisition workflow.

@@ -646,3 +646,82 @@ Release checks passed. Ran `python3 -B -m unittest discover -s language-engine/t
 `npm run test:unit`, and `git diff --check`. The prior section records
 synthetic CPU checkpoint/resume evidence and the still-open rights and
 base model gates.
+
+## DLCP acquisition preparation — 2026-12-07
+
+The owner replied “proceed” to fast-forwarding to
+`cb6e3185ba203268865bcb3520292e218c75669c` and preparing source rights
+evidence and acquisition, permission drafts, and model provenance.
+Started from clean `main` at `d7fe195`. Base CI run 47870166110 passed.
+This session's changes are local.
+
+### Deliverables and open decisions
+
+- `docs/DLCP_ACQUISITION.md` prioritizes the Education Act first for
+  rights review, Tatoeba for general-language screening, and the
+  Constitution as a second legal family. It records each source's
+  language, rights evidence, count type, decision owner, method, review
+  workload and approval checks. The Education Ministry lists both
+  versions of Act 24/2020. Official translation status, exact edition
+  coverage and permitted uses still require qualified confirmation.
+  Tatoeba's public count was 58 Dhivehi sentences. Direct English pair
+  coverage and per-sentence permissions remain unverified. No source
+  texts were acquired into the corpus.
+- `docs/DLCP_PERMISSION_DRAFTS.md` contains four unsent drafts for the
+  Ministry of Education, Attorney General’s Office, Alakxender, and
+  original commissioning. Nominate a qualified rights approver and
+  independent bilingual reviewers and obtain written decisions before
+  requesting separate approval for acquisition. If both public paths
+  remain unresolved, request a quote for original material with
+  explicit training and evaluation rights. Costs are unquoted.
+- `language-engine/manifests/sources.json` adds the Education Act,
+  Tatoeba, and two examples of explicitly unofficial English legal
+  publications requiring separate permission. It now has 12 entries,
+  ten pending and two denied. Cleared source, acquired source, and
+  accepted pair counts are all zero.
+- `language-engine/manifests/models.json` adds an immutable mT5-small
+  conversion candidate, with parent linkage, published byte count and
+  checksum. Artifact bytes were not downloaded or verified locally.
+  The acquisition record documents the exact checks required before any
+  load, observed Codespace CPU, RAM and disk, and the separate GPU and
+  zero-cloud-cost decision. `docs/DECISIONS.md` records these findings.
+
+No permission requests were sent. No application code, database
+migration, training, deployment or release changes were made. Rollback
+is a source revert of these evidence and planning edits. The current
+private CLI and Translator behavior are unaffected. The next task for
+separate approval is to acquire the first rights-cleared source set,
+begin independent bilingual review, and approve or reject the exact
+base artifact and compute. Corpus Studio, real training and model
+promotion remain pending.
+
+### Verification
+
+- `git pull --ff-only origin main` fast-forwarded to `cb6e318`.
+  The GitHub run for that revision passed.
+- `python3 -B language-engine/corpus.py validate --registry language-engine/manifests/sources.json`
+  reported `{"denied":2,"pending":10}`.
+- `python3 -B -m unittest discover -s language-engine/tests` passed all
+  19 tests. `git diff --check` passed.
+- A `python3 -B -` consistency check verified unique source IDs,
+  zero approvals, separation of the 58-sentence count from direct
+  English pairs, correspondence between the model metadata and the
+  acquisition plan, exact Education Act document links, and four
+  permission drafts. Publisher and upstream pages supplied the evidence.
+  No new code, UI or schema needed browser or database verification.
+
+## DLCP acquisition preparation release record — 2026-12-07
+
+The owner replied “yes” to one commit and a direct push to `origin/main`
+from `cb6e318`. The release publishes the acquisition plan, unsent
+permission drafts, source and model metadata, and decision and handoff
+records. No corpus or model weights were acquired. No permission
+requests were sent. The release changes no application behavior or
+database schema. Roll back with a source revert.
+
+Release checks passed. Ran `python3 -B language-engine/corpus.py validate --registry language-engine/manifests/sources.json`
+(ten pending, two denied), `python3 -B -m unittest discover -s language-engine/tests`
+(19 tests), and `git diff --check`. Rights and acquisition approval
+remain outstanding as documented above.
+The first staged whitespace check flagged Mail draft hard-break spaces.
+Changed the sign-offs to paragraph breaks before the final staged check.

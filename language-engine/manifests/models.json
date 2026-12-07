@@ -22,9 +22,19 @@
       "upstream": "google/mt5-small",
       "declaredLicense": "Apache-2.0",
       "status": "pending",
-      "note": "Untrained translation candidate. Verify upstream provenance, pin a revision, and check Thaana tokenizer coverage before training.",
+      "note": "Declared Apache-2.0 upstream. A conversion commit in the same repository has a published SafeTensors pointer. Artifact bytes, tensor compatibility and run suitability await an approved download and offline verification.",
       "revision": "73fb5dbe4756edadc8fbe8c769b0a109493acf7a",
-      "tokenizer_sha256": "ef78f86560d809067d12bac6c09f19a462cb3af3f54d2b8acbba26e1433125d6"
+      "tokenizer_sha256": "ef78f86560d809067d12bac6c09f19a462cb3af3f54d2b8acbba26e1433125d6",
+      "safetensors_candidate": {
+        "status": "metadata-verified",
+        "revision": "ac245b7b0958fe4b841d4a8d606664045eaee9a8",
+        "parent_revision": "73fb5dbe4756edadc8fbe8c769b0a109493acf7a",
+        "file": "model.safetensors",
+        "bytes": 1200729608,
+        "published_sha256": "221c1cf081d4b8d4da8c9e6b8070c6b2f4d601213e64f90723155ec923d8124d",
+        "commit_url": "https://huggingface.co/google/mt5-small/commit/ac245b7b0958fe4b841d4a8d606664045eaee9a8",
+        "file_url": "https://huggingface.co/google/mt5-small/blob/ac245b7b0958fe4b841d4a8d606664045eaee9a8/model.safetensors"
+      }
     },
     {
       "id": "byt5-small-training-candidate",

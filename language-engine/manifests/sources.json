@@ -14,7 +14,8 @@
         "Get a document-version inventory with primary URLs and separate human, machine and unknown target labels.",
         "Verify the source and translation rights independently for each version.",
         "Record attribution, changes and applicable CC BY notice; obtain reviewer approval before importing."
-      ]
+      ],
+      "count_scope": "Publisher-declared sentence pairs across 200 documents. Verified aligned and rights-cleared pairs: 0."
     },
     {
       "id": "alakxender-legal-translations",
@@ -53,14 +54,18 @@
         "Identify identical editions, amendments and clause numbering of both texts.",
         "Obtain qualified confirmation of official translation status and document-specific rights for acquisition, commercial training/evaluation and redistribution.",
         "Record the relevant official source and any required attribution, then get independent bilingual review."
-      ]
+      ],
+      "source_edition": "WIPO Lex 2008 constitutional edition",
+      "edition_check": "The Majlis separately lists a Dhivehi consolidation dated 25 November 2025. Do not pair it with a 2008 English edition without matching individual amendments and provision anchors.",
+      "operative_law_note": "WIPO Lex identifies the consolidated Dhivehi copyright law through Act No. 31/2024. The English translation it displays is from the earlier text and is a research lead for Section 6(b)."
     },
     {
       "id": "maldives-majlis-publications",
       "url": "https://majlis.gov.mv/en/secretariate/regulations?page=1",
       "publisher": "People’s Majlis of Maldives",
       "status": "pending",
-      "note": "Official publication index. Identify same-version Dhivehi and English pairs and document official status and rights edition by edition."
+      "note": "Official publication index. Identify same-version Dhivehi and English pairs and document official status and rights edition by edition.",
+      "edition_check": "The index separately lists the 2025 consolidated Constitution, the Standing Order of the 20th Majlis, and the Parliamentary Privileges and Powers Act 5/2013. The consolidation is in the Constitution family. Match English versions before intake."
     },
     {
       "id": "dhivehi-academy-radheef",
@@ -82,6 +87,52 @@
       "publisher": "PolicyBridge proposed commissioning",
       "status": "pending",
       "note": "No original corpus commissioned. Owner can choose original policy-style and general prose. Obtain written rights from authors and translators, record scope and attribution, and retain independent bilingual legal reviewers. Reserve unseen document families before drafting references."
+    },
+    {
+      "id": "maldives-education-act-24-2020",
+      "url": "https://www.education.gov.mv/en/laws-and-regulations?t=laws",
+      "publisher": "Ministry of Education, Higher Education and Skills Development, Maldives",
+      "status": "pending",
+      "document_id_candidate": "mv-act-24-2020",
+      "source_document_url": "https://www.education.gov.mv/storage/files/resources/Education_Act_1_.pdf",
+      "translation_document_url": "https://www.education.gov.mv/storage/files/resources/English_translation_of_Education_Act.pdf",
+      "source_language": "dv",
+      "translation_language": "en",
+      "source_pages": 34,
+      "translation_pages": 28,
+      "edition_check": "The Ministry labels both documents Act 24/2020. The index lists the Dhivehi publication on 16 August 2021 and the English publication on 20 February 2022. Confirm consolidation and amendment coverage at the clause level.",
+      "rights_evidence_url": "https://www.wipo.int/wipolex/en/legislation/details/22831",
+      "note": "First legal candidate. The English title identifies a functional translation. The publisher and shared Act number establish a lead for matching, with official-translation status and reuse terms awaiting qualified review."
+    },
+    {
+      "id": "tatoeba-dhivehi-english",
+      "url": "https://tatoeba.org/en/downloads",
+      "publisher": "Tatoeba contributors",
+      "status": "pending",
+      "language_codes": [
+        "div",
+        "eng"
+      ],
+      "declared_dataset_license": "Default sentence text: CC BY 2.0 France. Verify both records for each linked pair.",
+      "rights_evidence_url": "https://en.wiki.tatoeba.org/articles/show/using-the-tatoeba-corpus",
+      "count_evidence_url": "https://tatoeba.org/en/stats/sentences_by_language",
+      "observed_dhivehi_sentences": 58,
+      "verified_direct_english_pairs": null,
+      "note": "First general-language candidate. The public count describes Dhivehi sentences. Match direct English links, author attribution and license, then check script and human provenance. Exclude audio and indirect links."
+    },
+    {
+      "id": "maldives-judicature-act-22-2010",
+      "url": "https://old.mvlaw.gov.mv/pdf/ganoon/chapterI/22-2010eng.pdf",
+      "publisher": "Maldives law portal (English publication)",
+      "status": "pending",
+      "note": "Secondary legal candidate. Act 22/2010 English cover labels the translation unofficial. Obtain the translator/rightsholder decision and the matching authoritative Dhivehi edition before acquisition. Scope is the statute and excludes case files."
+    },
+    {
+      "id": "maldives-employment-act-2-2008",
+      "url": "https://lra.gov.mv/laws/",
+      "publisher": "Labour Relations Authority, Maldives",
+      "status": "pending",
+      "note": "Secondary legal candidate. The LRA labels the English text unofficial and says it includes amendments. Confirm the exact amendments, the paired Dhivehi text, and the translator/rightsholder permissions."
     }
   ]
 }
