@@ -147,8 +147,10 @@ test("workspace UI at desktop and mobile sizes", async ({ page }, info) => {
     [390, "dark", "en"],
   ] as const) {
     await page.setViewportSize({ width, height: 900 });
-    await page.getByRole("combobox").nth(1).selectOption(theme);
-    await page.getByRole("combobox").first().selectOption(locale);
+    await page.goto("/settings");
+    await page.locator("main select").nth(1).selectOption(theme);
+    await page.locator("main select").first().selectOption(locale);
+    await page.goto("/account");
     await expect(page.locator("html")).toHaveAttribute(
       "dir",
       locale === "dv" ? "rtl" : "ltr",

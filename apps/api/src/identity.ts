@@ -1,3 +1,6 @@
+import { registerTranslation } from "./translation.js";
+import { localTranslator } from "./translation-provider.js";
+import { startTranslationWorker } from "./translation-worker.js";
 import { createHash, randomBytes } from "node:crypto";
 import cookie from "@fastify/cookie";
 import type { FastifyInstance, FastifyRequest } from "fastify";
@@ -78,6 +81,11 @@ export async function registerIdentity(
       documentRoot,
       ingestionEnabled ? origin.origin : undefined,
     );
+    const translator = ingestionEnabled
+      ? await localTranslator(process.env)
+      : undefined;
+    registerTranslation(app, db, principal, origin.origin, Boolean(translator));
+    if (translator) startTranslationWorker(app, db, translator);
     if (ingestionEnabled) startIngestionWorker(app, db, documentRoot);
   }
 

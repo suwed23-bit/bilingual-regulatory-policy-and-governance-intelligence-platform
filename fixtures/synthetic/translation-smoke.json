@@ -1,0 +1,45 @@
+[
+  {
+    "id": "en-prohibition",
+    "target": "dv",
+    "text": "The Board must not disclose the register, except under section 4.2.",
+    "markers": ["4.2"]
+  },
+  {
+    "id": "en-deadline",
+    "target": "dv",
+    "text": "The officer must notify the board within 14 days.",
+    "markers": ["14"]
+  },
+  {
+    "id": "en-permission",
+    "target": "dv",
+    "text": "A reviewer may inspect the records listed in section 8.",
+    "markers": ["8"]
+  },
+  {
+    "id": "en-threshold",
+    "target": "dv",
+    "text": "This rule applies only when the amount exceeds 500 rufiyaa.",
+    "markers": ["500"]
+  },
+  {
+    "id": "dv-place",
+    "target": "en",
+    "text": "މި ގަވާއިދު ރާއްޖޭގައި ހިންގާނެއެވެ.",
+    "markers": []
+  },
+  {
+    "id": "dv-count",
+    "target": "en",
+    "text": "މި ލިޔުމުގައި 15 ޞަފްޙާ އެބައޮތެވެ.",
+    "markers": ["15"]
+  },
+  {
+    "id": "dv-day",
+    "target": "en",
+    "text": "މި މުއްދަތަކީ 30 ދުވަހެވެ.",
+    "markers": ["30"]
+  },
+  { "id": "dv-line", "target": "en", "text": "މިއީ ދެވަނަ ލައިނެވެ.", "markers": [] }
+]

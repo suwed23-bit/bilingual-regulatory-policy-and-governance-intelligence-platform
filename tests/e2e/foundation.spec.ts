@@ -13,7 +13,7 @@ for (const width of [360, 390, 768, 1024, 1440]) {
           return route.abort();
         });
         await page.setViewportSize({ width, height: width < 768 ? 844 : 900 });
-        await page.goto("/");
+        await page.goto("/settings");
         await page.getByLabel("Appearance").selectOption(theme);
         await page.getByLabel("Language").selectOption(locale);
         const root = page.locator("html");
@@ -47,7 +47,7 @@ test("keyboard skip link, system theme, saved preferences and proxied API", asyn
   request,
 }) => {
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/settings");
   await page.keyboard.press("Tab");
   await expect(page.locator(".skip")).toBeFocused();
   await page.keyboard.press("Enter");

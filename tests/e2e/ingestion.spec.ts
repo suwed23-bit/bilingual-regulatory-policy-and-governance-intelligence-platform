@@ -33,6 +33,7 @@ test("upload private PDF and Dhivehi text, review anchors and deny a second tena
       await page.locator("#password").fill(password);
       await page.locator("#kc-login").click();
       await page.getByLabel("Select a workspace").selectOption(workspace);
+      await page.goto("/library");
       await expect(
         page.getByRole("heading", { name: "Private library" }),
       ).toBeVisible();
@@ -82,9 +83,12 @@ test("upload private PDF and Dhivehi text, review anchors and deny a second tena
     for (const width of [390, 1440]) {
       await owner.setViewportSize({ width, height: 900 });
       for (const locale of ["en", "dv"]) {
-        await owner.getByRole("combobox").first().selectOption(locale);
+        await owner.goto("/settings");
+        await owner.locator("main select").first().selectOption(locale);
         for (const theme of ["light", "dark"]) {
-          await owner.getByRole("combobox").nth(1).selectOption(theme);
+          await owner.goto("/settings");
+          await owner.locator("main select").nth(1).selectOption(theme);
+          await owner.goto("/library");
           await expect(owner.locator("html")).toHaveAttribute(
             "dir",
             locale === "dv" ? "rtl" : "ltr",

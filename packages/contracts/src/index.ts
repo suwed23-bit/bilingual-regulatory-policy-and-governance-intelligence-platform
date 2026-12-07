@@ -64,3 +64,12 @@ export const ingestionJobSchema = z.strictObject({
   version: z.number().int().positive().nullable(),
   anchors: z.array(extractedAnchorSchema).nullable(),
 });
+
+export const translationLanguageSchema = z.enum(["en", "dv"]);
+export const translationDraftSchema = z.strictObject({
+  status: z.enum(["queued", "processing", "ready", "failed"]),
+  revision: z.number().int().nonnegative(),
+  text: z.string().nullable(),
+  model: z.string().nullable(),
+  reviewed: z.boolean(),
+});

@@ -1,8 +1,10 @@
+import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
   ingestionJobSchema,
   privateDocumentListSchema,
+  privateDocumentSchema,
 } from "../../../packages/contracts/src/index.js";
 import type {
   Preferences,
@@ -63,19 +65,50 @@ type Job = z.infer<typeof ingestionJobSchema>;
 export function PrivateLibrary({
   workspace,
   locale,
+  documentId: selected,
 }: {
   workspace: Workspace;
   locale: Preferences["locale"];
+  documentId?: string;
 }) {
   const copy = labels[locale];
   const base = `/api/v1/workspaces/${workspace.id}/documents`;
   const [available, setAvailable] = useState<boolean>();
   const [documents, setDocuments] = useState<Document[]>();
+  const [detail, setDetail] = useState<Document>();
+  const [detailDenied, setDetailDenied] = useState<string>();
+  const document = detail?.id === selected ? detail : undefined;
+  useEffect(() => {
+    if (!selected) return;
+    const controller = new AbortController();
+    fetch(`${base}/${encodeURIComponent(selected)}`, {
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error();
+        const current = privateDocumentSchema.parse(await response.json());
+        if (!controller.signal.aborted) {
+          setDetail(current);
+          setDetailDenied(undefined);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setDetail(undefined);
+          setDetailDenied(selected);
+        }
+      });
+    return () => controller.abort();
+  }, [base, selected]);
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<"error" | "failedUpload">();
   const [progress, setProgress] = useState<number>();
-  const [selected, setSelected] = useState<string>();
-  const [job, setJob] = useState<Job | "missing">();
+  const navigate = useNavigate();
+  const [extraction, setJob] = useState<{
+    id: string;
+    value: Job | "missing";
+  }>();
+  const job = extraction?.id === selected ? extraction?.value : undefined;
   const [refresh, setRefresh] = useState(0);
   const [cursor, setCursor] = useState<string>();
   const upload = useRef<XMLHttpRequest | undefined>(undefined);
@@ -99,7 +132,6 @@ export function PrivateLibrary({
   }, [base]);
 
   useEffect(() => {
-    if (!available) return;
     const controller = new AbortController();
     void fetch(`${base}?limit=25${cursor ? `&after=${cursor}` : ""}`, {
       signal: controller.signal,
@@ -117,23 +149,30 @@ export function PrivateLibrary({
         if (!controller.signal.aborted) setError("error");
       });
     return () => controller.abort();
-  }, [available, base, cursor, refresh]);
+  }, [base, cursor, refresh]);
 
   useEffect(() => {
     if (!selected) return;
+    const documentId = selected;
+    const id = encodeURIComponent(documentId);
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     let checks = 0;
     async function check() {
       try {
-        const response = await fetch(`${base}/${selected}/ingestion`, {
+        const response = await fetch(`${base}/${id}/ingestion`, {
           signal: controller.signal,
         });
-        if (response.status === 404) return setJob("missing");
-        if (!response.ok) throw new Error();
+        if (controller.signal.aborted) return;
+        if (response.status === 404)
+          return setJob({ id: documentId, value: "missing" });
+        if (!response.ok) {
+          setJob(undefined);
+          throw new Error();
+        }
         const next = ingestionJobSchema.parse(await response.json());
         if (controller.signal.aborted) return;
-        setJob(next);
+        setJob({ id: documentId, value: next });
         if (
           (next.status === "queued" || next.status === "processing") &&
           ++checks < 30
@@ -193,7 +232,7 @@ export function PrivateLibrary({
           request.responseText,
         );
         if (!result.documentId) throw new Error();
-        setSelected(result.documentId);
+        void navigate(`/library/${result.documentId}`);
         setJob(undefined);
         setCursor(undefined);
         setRefresh((value) => value + 1);
@@ -206,11 +245,10 @@ export function PrivateLibrary({
     request.send(data);
   }
 
-  if (!available && !error) return null;
   const canUpload = ["editor", "owner", "admin"].includes(workspace.role);
   return (
     <section aria-labelledby="library-heading" className="private-library">
-      <h3 id="library-heading">{copy.heading}</h3>
+      <h1 id="library-heading">{copy.heading}</h1>
       {error && <p role="alert">{copy[error]}</p>}
       {available && canUpload && (
         <form onSubmit={submit}>
@@ -236,25 +274,15 @@ export function PrivateLibrary({
           )}
         </form>
       )}
-      {available && !documents && !error && <p>{copy.loading}</p>}
+      {!documents && !error && <p>{copy.loading}</p>}
       {documents?.length === 0 && <p>{copy.empty}</p>}
       <ul>
         {documents?.map((document) => (
           <li key={document.id}>
             <bdi>{locale === "dv" ? document.titleDv : document.titleEn}</bdi>
-            <button
-              className="workspace-action"
-              type="button"
-              aria-pressed={selected === document.id}
-              onClick={() => {
-                setJob(undefined);
-                setSelected(document.id);
-                setCursor(undefined);
-                setRefresh((value) => value + 1);
-              }}
-            >
+            <Link className="workspace-action" to={`/library/${document.id}`}>
               {copy.open}
-            </button>
+            </Link>
             {document.version && (
               <a href={`${base}/${document.id}/download`}>{copy.download}</a>
             )}
@@ -272,8 +300,33 @@ export function PrivateLibrary({
       )}
       {selected && (
         <section className="library-extraction" aria-label={copy.open}>
+          {detailDenied === selected && <p role="alert">{copy.error}</p>}
+          {document && (
+            <>
+              <h2>
+                <bdi>
+                  {locale === "dv" ? document.titleDv : document.titleEn}
+                </bdi>
+              </h2>
+              <p className="muted">
+                <time dateTime={document.createdAt}>
+                  {new Intl.DateTimeFormat(locale, {
+                    dateStyle: "medium",
+                  }).format(new Date(document.createdAt))}
+                </time>
+                {" · "}
+                {document.visibility === "restricted"
+                  ? locale === "dv"
+                    ? "ޚާއްޞަ"
+                    : "Restricted"
+                  : locale === "dv"
+                    ? "ވާކްސްޕޭސް"
+                    : "Workspace"}
+              </p>
+            </>
+          )}
           {job === "missing" && <p role="status">{copy.noExtraction}</p>}
-          {job && job !== "missing" && (
+          {detailDenied !== selected && job && job !== "missing" && (
             <>
               <p role="status">{copy[job.status]}</p>
               {(job.status === "queued" || job.status === "processing") && (
@@ -291,13 +344,18 @@ export function PrivateLibrary({
               {job.version && (
                 <a href={`${base}/${selected}/download`}>{copy.download}</a>
               )}
+              {job.status === "ready" && (
+                <Link to={`/translator/${selected}`}>
+                  {locale === "dv" ? "ތަރުޖަމާ" : "Translate document"}
+                </Link>
+              )}
               {job.anchors
                 ?.filter((anchor) => anchor.text.trim())
                 .map((anchor) => (
                   <div key={anchor.number}>
-                    <h4>
+                    <h3>
                       {copy[anchor.kind]} <bdi>{anchor.number}</bdi>
-                    </h4>
+                    </h3>
                     <pre dir="auto">{anchor.text}</pre>
                   </div>
                 ))}

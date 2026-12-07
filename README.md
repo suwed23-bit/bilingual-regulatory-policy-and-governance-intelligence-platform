@@ -132,3 +132,49 @@ and originals. Back up the database and private root before rollback. If a
 process dies during an ambiguous database commit, an unreferenced
 `.quarantine-` file may remain. Reconcile its UUID with `ingestion_jobs` while
 the API is stopped before removing any file.
+
+## Local translation evaluation
+
+PolicyBridge can review genuine offline Dhivehi ↔ English drafts for a selected
+PDF page or TXT line. The feature is disabled by default. The evaluated mT5
+checkpoint made critical fidelity errors and is available only for controlled
+synthetic evaluation. A reviewed label records a human workflow action.
+
+Use the disposable local ingestion setup and apply `004_translation.up.sql`
+after migration 003. In a separate environment, install the CPU build of
+PyTorch 2.9.1 and Transformers 4.57.3 with SentencePiece 0.2.1. Download the
+configuration, tokenizer and SafeTensors weights for
+`alakxender/mt5-base-dv-en-md` at revision
+`bc9a6a3a183f26618883db9016ab7aa5c9c7ef4a` to a trusted local directory.
+Keep the model, virtual environment, files and review outputs outside the
+repository. The browser never calls a model provider.
+
+```sh
+export PB_TRANSLATION_EVALUATION=true
+export PB_TRANSLATION_PYTHON=/absolute/path/to/venv/bin/python
+export PB_TRANSLATION_MODEL_DIR=/absolute/path/to/model
+npm run dev:api
+```
+
+From Library, open extracted text and follow **Translate document**. Select a
+source language and anchor, generate a draft and refresh it if needed. Editors
+can save revisions. Reviewers, admins and owners can mark a revision reviewed.
+The worker accepts one active job per workspace, uses one child at a time per
+API process and tries a failed job up to twice. It rejects oversized input and
+output. The subprocess uses offline model loading, a 30-second wall clock
+limit, two CPU threads and a 5 GiB address-space limit. Use trusted Python and
+model directories. Run the API and worker from the repository root. Use
+synthetic documents only.
+
+Run the mechanical smoke check with the same model and interpreter:
+
+```sh
+"$PB_TRANSLATION_PYTHON" scripts/benchmark-translation.py \
+  "$PB_TRANSLATION_MODEL_DIR" fixtures/synthetic/translation-smoke.json
+```
+
+The smoke check reports target script and selected numeric markers. Qualified
+bilingual scoring against rights-cleared human references is a separate
+acceptance step. Disable generation and review routes by unsetting
+`PB_TRANSLATION_EVALUATION` and restarting. The down migration deletes draft
+history and job metadata. Back up retained drafts before rollback.

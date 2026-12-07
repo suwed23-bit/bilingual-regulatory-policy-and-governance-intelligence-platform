@@ -44,3 +44,21 @@ publishes. PDF text order and coverage depend on the file's internal text
 layer. The first local workflow measures extraction and permissions with
 synthetic fixtures. OCR, malware screening, and external translation remain
 separate approval decisions.
+
+## Responsive shell and local translation evaluation — 2026-12-07
+
+The owner approved the responsive routed shell and offline translation
+evaluation from GitHub planning revision `10535427`. Use React Router for
+deep links and browser history, and Lucide for navigation icons. Migrate
+language and theme into a versioned local UI preference record. Store the
+current workspace identifier in tab-local session storage and reauthorize
+it with the API. Keep existing OIDC, document ACLs and ingestion.
+
+Use a bounded CPU-only mT5 subprocess and PostgreSQL leases for evaluation.
+Reuse immutable extraction page and line anchors and save edits and human
+review as append-only revisions. Only one translation job per workspace can
+be queued or processing. Evaluation is disabled by default. The tested
+checkpoint substituted Sri Lanka for the Maldives. It failed the proposed
+critical-error gate and remains evaluation-only. Azure remains a documented
+external comparator pending separate usage authorization. Qualified
+bilingual assessment and production model eligibility remain open.

@@ -12,10 +12,13 @@ import {
 
 const workspaceParams = z.object({ workspaceId: z.uuid() });
 const documentParams = workspaceParams.extend({ documentId: z.uuid() });
-const pagination = z.object({
-  after: z.uuid().optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(25),
-});
+const pagination = z
+  .object({
+    after: z.uuid().optional(),
+    order: z.enum(["id", "recent"]).default("id"),
+    limit: z.coerce.number().int().min(1).max(100).default(25),
+  })
+  .refine((query) => query.order === "id" || !query.after);
 
 const columns = `d.id, d.title_en AS "titleEn", d.title_dv AS "titleDv",
   d.visibility, d.owner_id AS "ownerId", d.creator_id AS "creatorId",
@@ -98,7 +101,8 @@ export function registerDocuments(
         return reply.code(400).send({ code: "INVALID_QUERY" });
       const result = await db.query<DocumentRow>(
         `SELECT ${columns} FROM documents d ${latestVersion} ${authorized}
-         AND ($3::uuid IS NULL OR d.id > $3) ORDER BY d.id LIMIT $4`,
+         AND ($3::uuid IS NULL OR d.id > $3)
+         ORDER BY ${query.data.order === "recent" ? "d.created_at DESC, d.id" : "d.id"} LIMIT $4`,
         [
           user,
           params.data.workspaceId,

@@ -230,3 +230,146 @@ does not apply migrations or deploy a service.
 The staged text whitespace check excludes the synthetic PDF. Its fixed-width
 cross-reference records use prescribed trailing spaces, and the staged PDF
 was compared byte-for-byte with the tested fixture.
+
+## Responsive shell and local translation evaluation — 2026-12-07
+
+The owner replied “approved” to the combined shell and first translation
+delivery. Fast-forwarded the clean local `main` from `ea41a45` to GitHub
+planning revision `10535427a4148884785d49a272a65c1b9aefc08c`. Implementation
+is in the local working tree.
+
+- Web: `apps/web/src/{main,shell,routes,home,settings,workspaces,library,translator}.tsx`,
+  `preferences.ts` and `styles.css` provide responsive navigation and real
+  routes, workspace and document pages, appearance and mobile shortcut
+  preferences, and side-by-side or stacked draft review. The existing signed-out
+  layout specimen is available in the auth-disabled preview. Future modules
+  have planned states. The browser stores UI settings and a tab-local
+  workspace identifier. It reauthorizes the selected workspace.
+- API and data: `apps/api/src/{identity,documents,translation,translation-provider,translation-worker}.ts`,
+  `packages/contracts/src/index.ts`, and
+  `infra/db/migrations/004_translation.{up,down}.sql` add scoped recent documents
+  and opt-in translation jobs and append-only draft history. Existing list
+  pagination uses document ID as before. Translation keys include the workspace,
+  document version, extraction anchor and source language. The worker checks
+  current membership and ACL at claim and publish. Requests recheck access
+  and writes require the configured origin. Review is restricted to owners,
+  admins and reviewers. One active job per workspace and one process per API
+  instance bound evaluation concurrency.
+- Reproducibility: `package.json` and lockfile add React Router and Lucide.
+  `scripts/{translate-local,benchmark-translation}.py`,
+  `fixtures/synthetic/translation-smoke.json`, `.env.example`, `README.md`, and
+  `docs/DECISIONS.md` record offline model evaluation. Test changes include
+  `apps/api/src/translation.test.ts`, `tests/e2e/{foundation,identity,ingestion,shell,translation}.spec.ts`,
+  `tests/security.test.ts`, and `playwright.config.ts`.
+
+### Fidelity and performance
+
+Evaluated the MIT-declared mT5 checkpoint at revision
+`bc9a6a3a183f26618883db9016ab7aa5c9c7ef4a` with CPU PyTorch 2.9.1,
+Transformers 4.57.3 and SentencePiece 0.2.1. The checkpoint and both named
+training datasets declare MIT. The dataset declarations do not independently
+establish rights to every underlying source. Used authored synthetic text for
+the local smoke check. Made no hosted inference calls.
+
+`/tmp/policybridge-mt5-venv/bin/python scripts/benchmark-translation.py /tmp/policybridge-mt5 fixtures/synthetic/translation-smoke.json`
+returned eight outputs in the intended scripts with the selected numeric
+markers present. The model changed the Maldives to Sri Lanka and introduced
+a reference to days into a monetary threshold. The critical-error gate
+failed. Four English-to-Dhivehi cases took 51.17 s wall and 58.94 s CPU, with
+1,140,640 KiB peak RSS. Four Dhivehi-to-English cases took 8.81 s wall and
+14.81 s CPU, with 1,141,152 KiB peak RSS. These are local samples including
+checkpoint load, with CPU contention possible. The weights occupy about
+1.2 GB. The qualified 20-per-direction legal benchmark remains open.
+Keep `PB_TRANSLATION_EVALUATION` disabled outside synthetic evaluation.
+
+### Migration, rollback and open gates
+
+Verified migrations against the isolated `policybridge-shell-test`
+PostgreSQL 17 database with
+`docker exec -i policybridge-shell-test-postgres-1 psql -q -v ON_ERROR_STOP=1 -U policybridge_migrator -d policybridge`.
+Applied 001, identity seed, 002, document seed, 003, then 004 up, down and up.
+Reapplied the final 004 down and up to verify the active-job index. For
+runtime rollback, unset `PB_TRANSLATION_EVALUATION` and restart. Back up
+retained revisions before applying 004 down. It removes only translation jobs
+and revisions. No production migration, deployment, commit or push.
+
+Manual screen-reader and qualified Dhivehi interface review remain open.
+Translation fidelity, team preference sync, deeper search, OCR/DOCX and
+stable clause identification remain open. Next proposed task for separate
+approval is a rights-cleared bilingual legal corpus and a second provider
+benchmark against qualified human references. Evaluate the candidate's
+license, resource footprint and privacy before expanding rollout.
+
+### Verification and screenshots
+
+- `npm install react-router-dom lucide-react` passed after registry access
+  was permitted. The existing esbuild install-script policy notice remained.
+- `npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run build && git diff --check`
+  passed. `gzip -cn dist/web/assets/index-*.js | wc -c` reported 114,681
+  bytes, below the 250 KiB budget. Library and Translator are separate chunks.
+- `npm run security:check` passed with zero reported npm vulnerabilities.
+  Its first run exposed a settings-template test fixture missing the
+  new disabled flag. Updated the fixture and reran the check.
+- With all disposable document, ingestion and translation test URLs set,
+  `node --import tsx --test --test-concurrency=1 apps/api/src/*.test.ts`
+  passed five tests. Translation exercised queue idempotency, retries, edit
+  and review, optimistic concurrency, denied cross-origin requests and
+  tenant and grant isolation.
+- With the disposable services, local model and extracted Chromium
+  libraries, `npm run test:e2e -- --max-failures=4 --output=test-results/shell-translation`
+  passed 35 Chromium tests. It used `PB_E2E_REUSE_WEB=true` to reuse the
+  existing Vite preview after the first run found port 5173 occupied.
+  The browser uploaded and extracted synthetic text, obtained a real local
+  draft, saved a revision, recorded human review, reloaded and signed out.
+  The run captured 68 real screenshots under `test-results/shell-translation/`,
+  including foundation, authenticated account and library, shell Home,
+  expanded and collapsed navigation, drawer and bottom bar, Settings, and
+  Translator with editable draft text. Captures cover 390 and 1440 px,
+  light and dark, and both directions. Inspected desktop English light
+  Home and mobile Dhivehi dark drawer. Automated axe checks passed across
+  the shell, preferences, identity, and library evidence.
+- GitHub Actions run 47801488512 passed for base revision `10535427`.
+  The local implementation has no remote CI run yet.
+- A repeat on the used test database exposed the document test's clean-seed
+  pagination assumption. It found a synthetic upload from the earlier run.
+  Created a fresh database in the same disposable PostgreSQL container,
+  applied seeds and migrations, and reran the five API integration tests
+  successfully. The existing local preview was preserved.
+- A controlled `node --import tsx --input-type=module` watchdog check called
+  the pinned local adapter with a temporary runtime that held the child open.
+  The adapter rejected after 30,026 ms. The API test separately verified
+  retry and terminal failure.
+- The final all-browser rerun in `test-results/shell-translation-final/`
+  received SIGTERM after 23 passing foundation and identity tests. It
+  left the disposable API on port 3001. Stopped that process before
+  the focused translation rerun.
+- `npm run test:e2e -- translation --output=test-results/translation-final-focused`
+  passed the final genuine translation test (42.7 s test, 50.0 s run).
+  It also verified that clearing workspace selection removed the draft,
+  restoring the authorized workspace restored it, and signing out removed
+  it. Eight live Translator screenshots cover both viewport widths,
+  themes and directions. The eight axe and overflow checks passed.
+- `npm run test:e2e -- shell ingestion --workers=2 --output=test-results/shell-ingestion-final`
+  passed all 11 tests in 1.1 minutes and captured 48 screenshots. Together
+  with the 23 foundation/identity passes and the focused real-model pass,
+  every browser case passed against the final implementation in split runs.
+  Stopped both disposable containers with
+  `docker compose -p policybridge-shell-test stop` and retained the disposable
+  database volume. The existing Vite preview was left running.
+
+## Shell and translation release record — 2026-12-07
+
+The owner replied “yes” to one commit and a direct push to `origin/main`
+from base `10535427`. The release consists of the implementation, migration
+files, synthetic fixtures, tests and handoff recorded above. Translation
+generation remains disabled outside local evaluation. The release does not
+execute a migration or deploy the application. Revert the release commit
+through the repository workflow if a source rollback is needed.
+
+Release checks passed. Ran
+`npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run build && git diff --check`,
+`npm run security:check`, and
+`node --import tsx --test --test-concurrency=1 apps/api/src/*.test.ts`.
+The audit reported zero vulnerabilities. The release test invocation
+reported five passing files. The full disposable database and browser
+evidence is recorded in the implementation session above.

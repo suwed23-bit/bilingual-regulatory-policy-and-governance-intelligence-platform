@@ -8,6 +8,7 @@ test("configuration template disables external processing", () => {
   assert.deepEqual(env, {
     APP_ENV: "development",
     PB_AUTH_ENABLED: "false",
+    PB_TRANSLATION_EVALUATION: "false",
     AI_ENABLED: "false",
     ALLOW_EXTERNAL_PRIVATE_PROCESSING: "false",
   });

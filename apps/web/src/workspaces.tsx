@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { PrivateLibrary } from "./library.js";
+
 import {
   identitySchema,
   workspaceListSchema,
@@ -37,10 +37,25 @@ type State =
   | { status: "loading" | "disabled" | "signedOut" | "error" }
   | { status: "signedIn"; workspaces: Workspace[] };
 
-export function WorkspaceAccess({ locale }: { locale: Preferences["locale"] }) {
-  const copy = labels[locale];
+export function useWorkspace() {
   const [state, setState] = useState<State>({ status: "loading" });
-  const [selection, setSelection] = useState("");
+  const [selection, setSelection] = useState(() => {
+    try {
+      const stored = sessionStorage.getItem("policybridge.workspace") ?? "";
+      return /^[0-9a-f-]{36}$/i.test(stored) ? stored : "";
+    } catch {
+      return "";
+    }
+  });
+  useEffect(() => {
+    try {
+      if (selection)
+        sessionStorage.setItem("policybridge.workspace", selection);
+      else sessionStorage.removeItem("policybridge.workspace");
+    } catch {
+      // The selection remains available for this page.
+    }
+  }, [selection]);
   const [detail, setDetail] = useState<Workspace | undefined>();
   const [detailError, setDetailError] = useState<
     "denied" | "error" | undefined
@@ -89,6 +104,7 @@ export function WorkspaceAccess({ locale }: { locale: Preferences["locale"] }) {
         }
         if (response.status === 404) return setDetailError("denied");
         if (!response.ok) throw new Error("Workspace unavailable");
+        if (controller.signal.aborted) return;
         setDetail(workspaceSchema.parse(await response.json()));
       } catch {
         if (!controller.signal.aborted) setDetailError("error");
@@ -111,7 +127,65 @@ export function WorkspaceAccess({ locale }: { locale: Preferences["locale"] }) {
     }
   }
 
-  if (state.status === "disabled") return null;
+  function select(id: string) {
+    setDetail(undefined);
+    setDetailError(undefined);
+    setSelection(id);
+  }
+
+  useEffect(() => {
+    if (!selection) return;
+    let active = true;
+    async function verify() {
+      try {
+        const response = await fetch(`/api/v1/workspaces/${selection}`);
+        if (!active) return;
+        if (response.status === 401) {
+          setSelection("");
+          setDetail(undefined);
+          setState({ status: "signedOut" });
+        } else if (response.status === 404) {
+          setDetail(undefined);
+          setDetailError("denied");
+        }
+      } catch {
+        // Individual document requests still enforce current access.
+      }
+    }
+    window.addEventListener("focus", verify);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", verify);
+    };
+  }, [selection]);
+
+  return {
+    state,
+    selection,
+    detail: state.status === "signedIn" ? detail : undefined,
+    detailError,
+    select,
+    signOut,
+  };
+}
+
+export function WorkspaceAccess({
+  locale,
+  access,
+}: {
+  locale: Preferences["locale"];
+  access: ReturnType<typeof useWorkspace>;
+}) {
+  const { state, selection, detail, detailError, select, signOut } = access;
+  const copy = labels[locale];
+  if (state.status === "disabled")
+    return (
+      <p>
+        {locale === "dv"
+          ? "ލޮގިން ނުކުރެވޭ"
+          : "Sign-in is unavailable in this preview."}
+      </p>
+    );
 
   return (
     <section aria-labelledby="workspace-heading" className="workspace-access">
@@ -139,11 +213,7 @@ export function WorkspaceAccess({ locale }: { locale: Preferences["locale"] }) {
               {copy.select}
               <select
                 value={selection}
-                onChange={(event) => {
-                  setDetail(undefined);
-                  setDetailError(undefined);
-                  setSelection(event.target.value);
-                }}
+                onChange={(event) => select(event.target.value)}
               >
                 <option value="">—</option>
                 {state.workspaces.map((workspace) => (
@@ -163,13 +233,6 @@ export function WorkspaceAccess({ locale }: { locale: Preferences["locale"] }) {
             </p>
           )}
           {detailError && <p role="alert">{copy[detailError]}</p>}
-          {detail && (
-            <PrivateLibrary
-              key={detail.id}
-              workspace={detail}
-              locale={locale}
-            />
-          )}
         </>
       )}
     </section>
