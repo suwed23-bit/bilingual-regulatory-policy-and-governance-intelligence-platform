@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": "alakxender-legal-text",
+      "url": "https://huggingface.co/datasets/alakxender/dhivehi-legal-text-parallel",
+      "publisher": "alakxender",
+      "status": "pending",
+      "note": "Dataset candidate. Verify originating documents, alignment process and rights by document version.",
+      "declared_dataset_license": "CC-BY-4.0",
+      "reported_pairs": 56556
+    },
+    {
+      "id": "alakxender-legal-translations",
+      "url": "https://huggingface.co/datasets/alakxender/dv-en-legal-translations",
+      "publisher": "alakxender",
+      "status": "pending",
+      "note": "Dataset candidate. Verify source documents and identify any machine-generated translations."
+    },
+    {
+      "id": "neobe-parallel",
+      "url": "https://huggingface.co/datasets/Neobe/dhivehi-english-parallel-corpus",
+      "publisher": "Neobe",
+      "status": "denied",
+      "note": "Excluded from PLE 0.1. The card identifies gated research-only access and Gemini-generated English targets. These targets cannot serve as human references.",
+      "declared_dataset_license": "research-only; no redistribution"
+    },
+    {
+      "id": "maldives-constitution-bilingual",
+      "url": "https://www.wipo.int/wipolex/en/legislation/details/8809",
+      "publisher": "WIPO Lex (repository); Maldives Attorney General’s Office (parallel English publication)",
+      "status": "pending",
+      "note": "WIPO lists Maldivian and English texts. Verify version against the Attorney General's English functional translation and original law, then verify use rights and obtain qualified review. Official publication does not satisfy clearance.",
+      "related_publication": "https://www.agoffice.gov.mv/files/English-constitution.pdf"
+    }
+  ]
+}

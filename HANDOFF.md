@@ -373,3 +373,127 @@ Release checks passed. Ran
 The audit reported zero vulnerabilities. The release test invocation
 reported five passing files. The full disposable database and browser
 evidence is recorded in the implementation session above.
+
+## PLE 0.1 corpus and evaluation tooling — 2026-12-07
+
+The owner replied “proceed” to fast-forwarding to
+`bf8c5b817c682512c98f7b147d9c4e2f330a986b` and implementing PLE 0.1.
+Started from clean `main` at `68a4c4c` and verified the fast-forward.
+GitHub Actions run 47860805131 passed for the base revision.
+The working-tree changes are local.
+
+### Completed and open
+
+- `language-engine/corpus.py` implements offline UTF-8 JSONL import, exact
+  source/document/version/family/anchor alignment, rights and privacy checks,
+  conservative rejection of uncertain pairs, normalization of copies,
+  exact/near duplicate detection, document-family split isolation, and hashed
+  corpus and benchmark exports. Input is capped at 10,000 records and 64 MiB.
+  Unknown rights, ambiguous anchors, conflicting alignments and damaged text
+  are rejected. Near-duplicate and entity checks are review aids.
+- `language-engine/manifests/sources.json` records four candidates with
+  zero approvals. The Alakxender legal-text card declares CC BY 4.0 and
+  reports 56,556 pairs. Rights to the underlying texts and human-reference
+  provenance remain unverified. The second Alakxender listing was
+  discoverable, but direct card access via the research tool failed.
+  Neobe is excluded at this stage because the card requires research-only
+  access, prohibits redistribution, and identifies generated English
+  targets. WIPO Lex lists both language texts of the Maldives Constitution.
+  The Maldives Attorney General's Office publishes an English functional
+  translation. The versions, underlying rights, and reference approval
+  must be verified before any import. No dataset text was acquired.
+- `language-engine/evaluate.py`, `manifests/models.json`, and
+  `requirements.lock` pin the CPU baseline and support hash-checked offline
+  inference, tokenizer checks, per-direction mechanical metrics,
+  chrF/BLEU for approved reference inputs, and an external review packet.
+  The evaluator fails when the runner omits a case. The review packet omits
+  the model identity. Human scoring, inter-reviewer agreement and the
+  held-out legal benchmark remain open. Weights, raw corpus, drafts, and
+  evaluation outputs remain outside Git.
+- `language-engine/tests/{test_corpus,test_evaluate}.py` exercise rights,
+  normalization, UTF-8 quarantine, pair identity, duplicate and split
+  controls, checkpoint integrity and incomplete inference results.
+  `docs/DECISIONS.md` records the corpus and model screening decisions.
+
+No app or database migration is part of this change. Rollback is to remove
+the PLE 0.1 tooling changes or revert their future commit. Preserve any
+locally governed corpus and review evidence independently. No training,
+paid compute, external inference, commits or deployment. PLE 0.2 remains
+pending rights-cleared training pairs and qualified human references.
+Start with at least 20 legal references per direction from held-out
+families and a distinct general-language set. Obtain independent bilingual
+review of modality, omissions, names, numbers, citations and exceptions.
+Agree pilot thresholds and confirm a SafeTensors base artifact before
+separately approving a bounded PEFT run. Codespaces CPU is sufficient for
+the present pipeline and baseline. A controlled local GPU or a hosted
+notebook with verified locally applicable terms and public-only data is a
+separate decision. Free GPU availability is variable.
+
+### Local commands and evidence
+
+The corpus CLI uses Python's standard library. For inference use a separate
+Python 3.14.2 environment. Install the exact pinned CPU PyTorch wheel first
+with `python -m pip install --no-deps --index-url https://download.pytorch.org/whl/cpu torch==2.9.1+cpu`
+and install the full environment with
+`python -m pip install -r language-engine/requirements.lock`.
+
+- `python3 -B -m unittest discover -s language-engine/tests` passed all 12
+  tests. `python3 -B language-engine/corpus.py validate --registry language-engine/manifests/sources.json`
+  reported three pending and one denied source. An empty-input `build --freeze`
+  with the release registry exited with the expected legal/general reference
+  gate error and created no output directory. Synthetic tests exercised
+  successful paired export separately. `git diff --check` passed.
+- Source registry entries require evidence, a source and underlying license,
+  explicit permissions, attribution, and covered document IDs and versions.
+  The `align` subcommand accepts `--registry`, `--english`, `--dhivehi` and
+  `--output`. Segment rows carry `source_id`, `document_id`, `version`,
+  `family`, `anchor`, `text`, and per-language `entities`, plus shared
+  `domain`, `quality`, `alignment`, `truncated` and `privacy_review`.
+  A reviewed reference also carries `reviewer` and `reference_approved`.
+  Use globally stable document/family IDs across sources and versions.
+  Build a combined corpus and held-out manifest in a fresh private location
+  with `python3 -B language-engine/corpus.py build --registry "$PLE_REGISTRY" --input "$PLE_PAIRS" --output "$PLE_CORPUS_DIR" --freeze`.
+  Keep the frozen snapshot together, including the manifest. Do not assemble
+  training and test exports in independent runs.
+- The legacy runner
+  `/tmp/policybridge-mt5-venv/bin/python scripts/benchmark-translation.py /tmp/policybridge-mt5 fixtures/synthetic/translation-smoke.json`
+  passed mechanically on eight synthetic cases. The new
+  `/tmp/policybridge-mt5-venv/bin/python -B language-engine/evaluate.py baseline --checkpoint /tmp/policybridge-mt5 --input fixtures/synthetic/translation-smoke.json --output /tmp/ple-eval.3SRHKQ/result`
+  verified the pinned assets and reproduced eight outputs with intended
+  scripts and numeric markers. It again substituted Sri Lanka for the
+  Maldives and inserted a duration into a currency threshold. These are
+  critical failures despite the mechanical checks. Local inference used
+  two CPU threads, 1,140,480 KiB peak RSS, and 66.87 s process CPU total.
+  The four-case batch wall samples had median 19.46 s and interpolated p95
+  30.98 s across only two batches, including checkpoint load. They are not
+  per-segment service latency or representative legal performance.
+- `/tmp/policybridge-mt5-venv/bin/python -B language-engine/evaluate.py tokenizer --sentencepiece /tmp/ple-mt5-small-tokenizer/spiece.model --input fixtures/synthetic/translation-smoke.json`
+  had zero unknown tokens and zero normalized round-trip failures on four
+  Thaana inputs for both SentencePiece and ByT5. The pinned mT5-small
+  tokenizer download was about 4.1 MiB and matched the existing checkpoint
+  tokenizer hash. No new model weights were downloaded. Initial tokenizer
+  and SacreBLEU downloads failed with restricted DNS and passed with
+  approved network access. `/tmp/policybridge-mt5-venv/bin/python -m pip check`
+  passed. A synthetic exact-reference metric check returned chrF and BLEU
+  above 99. This validates the evaluator path without claiming model fidelity.
+- A temporary synthetic CLI check joined one exact English/Dhivehi anchor
+  with `corpus.py align` and exported one pair through `corpus.py build`.
+  `npm run lint && npm run typecheck && npm run test:unit && git diff --check`
+  passed. Browser and database tests were outside this tooling-only change.
+
+## PLE 0.1 release record — 2026-12-07
+
+The owner replied “yes” to one commit and a direct push to `origin/main`
+from `bf8c5b8`. This release publishes the offline tooling, manifests,
+dependency lock, tests, and decision and handoff records. The source
+registry has zero cleared sources and translation remains evaluation-only.
+No corpus, weights, evaluation outputs, migrations or deployment are
+part of the release. Revert the release commit through the repository's
+normal workflow if source rollback is needed.
+
+Release checks passed. Ran `python3 -B -m unittest discover -s language-engine/tests`
+(12 tests), `python3 -B language-engine/corpus.py validate --registry language-engine/manifests/sources.json`
+(three pending, one denied), `git diff --check`, `npm run lint`,
+`npm run typecheck`, and `npm run test:unit`. The preceding section
+records the offline benchmark and tokenizer evidence. Browser and database
+tests were outside this tooling-only release.

@@ -62,3 +62,25 @@ checkpoint substituted Sri Lanka for the Maldives. It failed the proposed
 critical-error gate and remains evaluation-only. Azure remains a documented
 external comparator pending separate usage authorization. Qualified
 bilingual assessment and production model eligibility remain open.
+
+## PLE 0.1 corpus and offline evaluation — 2026-12-07
+
+The owner approved fast-forwarding to `bf8c5b8` and implementing PLE 0.1
+with “proceed”. Keep corpus preparation and evaluation independent of the
+app. Require a documented source decision for each document version,
+explicit use permissions, and an approved human reference before held-out
+export. Treat the original text as immutable. Derive the normalized text
+and split contents deterministically. Hold out reference document families
+before deduplication and report quarantined records without raw text.
+
+Keep the existing mT5 checkpoint as the pinned evaluation-only baseline.
+It reproduced the Maldives-to-Sri Lanka substitution and distorted a
+currency threshold. Shortlist the Apache-2.0 `google/mt5-small` pretrained
+model for a separately approved training experiment, subject to provenance
+and SafeTensors checks. Four synthetic Thaana samples round-tripped through
+the exact tokenizer with zero unknown tokens, averaging 5.06 tokens per
+whitespace-delimited word. The ByT5 byte tokenizer also round-tripped all
+four, averaging 13.5 tokens per word. Keep Apache-2.0 ByT5-small as the
+alternative if mT5 fails on wider script coverage or training quality. This
+is a tokenizer comparison. Release and training decisions require separate
+evidence and approval.

@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "models": [
+    {
+      "id": "mt5-evaluation-baseline",
+      "upstream": "alakxender/mt5-base-dv-en-md",
+      "revision": "bc9a6a3a183f26618883db9016ab7aa5c9c7ef4a",
+      "declaredLicense": "MIT",
+      "status": "evaluation-only",
+      "note": "Failed the critical legal error gate. Upstream dataset declarations do not establish underlying rights.",
+      "files": {
+        "config.json": "b367d87f8f81ec0c7447b794edd29d4ca86e02e2309fda28d9d91124f0c79d84",
+        "generation_config.json": "845873f3fc5fffaa03e5a9188a5a98f4d01d3b13fe9e11ab971b0b9260157341",
+        "model.safetensors": "78f81b17ec2a176e794990c6bfdd427c02ba8e55ebc754340c9f99e7a6ac8377",
+        "special_tokens_map.json": "80f4c6c5cf3867d7669ff8aa8f6aebb8a7499322e62d7faae06262d6014edd61",
+        "spiece.model": "ef78f86560d809067d12bac6c09f19a462cb3af3f54d2b8acbba26e1433125d6",
+        "tokenizer_config.json": "e0e0bcf80193a9d8c0b24f54db22f4eb70c9b013586c22910782582016a29e5a"
+      }
+    },
+    {
+      "id": "mt5-small-training-candidate",
+      "upstream": "google/mt5-small",
+      "declaredLicense": "Apache-2.0",
+      "status": "pending",
+      "note": "Untrained translation candidate. Verify upstream provenance, pin a revision, and check Thaana tokenizer coverage before training.",
+      "revision": "73fb5dbe4756edadc8fbe8c769b0a109493acf7a",
+      "tokenizer_sha256": "ef78f86560d809067d12bac6c09f19a462cb3af3f54d2b8acbba26e1433125d6"
+    },
+    {
+      "id": "byt5-small-training-candidate",
+      "upstream": "google/byt5-small",
+      "declaredLicense": "Apache-2.0",
+      "status": "pending",
+      "note": "Byte-level alternative. Requires verified accessible SafeTensors weights and supervised bidirectional fine-tuning before any fidelity evaluation."
+    }
+  ]
+}
