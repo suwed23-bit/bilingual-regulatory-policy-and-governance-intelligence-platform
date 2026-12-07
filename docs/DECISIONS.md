@@ -2,3 +2,20 @@
 2026-12-07: approved product direction: bilingual Maldives-first regulatory and governance intelligence, clause-level connections, minimalist responsive UI with light/dark, security and CPU efficiency, Codex approval gate and session handoff. Public repo contains specifications and synthetic data only.
 Proposed, not yet implementation-approved: React/TypeScript, relational adjacency graph, Cloudflare free-tier-first, optional AI providers, performance budgets, WCAG 2.2 AA. Validate alternatives and current limits in Phase 0.
 ADR template: ID/date/status/proposer, context, options, tradeoffs, decision, consequences, approval reference, rollback/revisit trigger.
+## Phase 0 decisions — 2026-12-07
+
+Owner approved the Phase 0 proposal with “proceed”. Phase 0 chooses React/Vite, Node/Fastify, strict TypeScript and npm workspaces for a portable local-first scaffold. Edge execution remains a preview candidate, subject to CPU and compatibility measurements.
+
+- Database and graph: plan PostgreSQL and relational adjacency for Phase 1 and later, with tenant-aware keys. Revisit with concurrency, search or graph benchmark evidence. Phase 0 has no database schema.
+- Auth: defer provider selection to Phase 1. Compare vetted OIDC and self-hosted candidates for MFA, revocation, region, recovery and cost.
+- Storage and processing: plan local private files and separately hosted S3-compatible storage behind a narrow adapter. Native document work belongs in a bounded process. Revisit after resource and retention measurements.
+- OCR: shortlist Tesseract Dhivehi and Thaana models, with a separately authorized cloud comparator. Gate on layout accuracy, resource use and review.
+- Translation: plan human review and a deterministic test path, with no production provider selected. Compare a documented Dhivehi endpoint only after data-handling, cost and benchmarking approval.
+- Embeddings: defer until scoped bilingual lexical retrieval is measured and an authorized model demonstrates sufficient improvement.
+- Deployment and cost: run locally and in CI with no provider credentials. Evaluate Pages for a synthetic preview under a separate approval. Review hosted data limits, subscriptions, usage caps and residency before enabling services.
+
+Rollback is a source-level revert of the scaffold. No migrations are part of Phase 0.
+
+## Phase 1 identity and tenancy — 2026-12-07
+
+Owner approved the local identity and workspace slice with “okay”. Use a local Keycloak realm with synthetic users, the Node OIDC client, and opaque server-side sessions. Use PostgreSQL for identity and membership, a migration role separate from the runtime role, and an active membership predicate in every workspace query. Keycloak identities are keyed by issuer and subject. Keep the Phase 0 preview available with identity disabled. Defer hosted callbacks, managed provider selection, privileged MFA enforcement for real users, audit persistence, workspace administration, and documents to later approval. The first migration has a destructive down path for disposable verification only.

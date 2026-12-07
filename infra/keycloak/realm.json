@@ -1,0 +1,39 @@
+{
+  "realm": "policybridge",
+  "enabled": true,
+  "registrationAllowed": false,
+  "sslRequired": "none",
+  "bruteForceProtected": true,
+  "clients": [
+    {
+      "clientId": "policybridge",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${PB_OIDC_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:5173/api/v1/auth/callback"],
+      "attributes": { "pkce.code.challenge.method": "S256" }
+    }
+  ],
+  "users": [
+    {
+      "id": "30000000-0000-4000-8000-000000000001",
+      "username": "north",
+      "firstName": "Synthetic",
+      "lastName": "North",
+      "email": "north@example.invalid",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "${PB_FIXTURE_PASSWORD}" }]
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000002",
+      "username": "south",
+      "firstName": "Synthetic",
+      "lastName": "South",
+      "email": "south@example.invalid",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "${PB_FIXTURE_PASSWORD}" }]
+    }
+  ]
+}

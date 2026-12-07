@@ -1,0 +1,5 @@
+{
+  "name": "@policybridge/web",
+  "private": true,
+  "type": "module"
+}

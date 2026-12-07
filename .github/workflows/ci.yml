@@ -1,0 +1,59 @@
+name: PolicyBridge checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm install --global npm@11.19.1
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - run: npm run test:integration
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Verify local identity and workspace isolation
+        env:
+          PB_DB_ADMIN_PASSWORD: ci-only-migration
+          PB_DB_APP_PASSWORD: ci-only-application
+          PB_OIDC_CLIENT_SECRET: ci-only-client
+          PB_FIXTURE_PASSWORD: ci-only-fixture
+          PB_AUTH_ENABLED: "true"
+          PB_DATABASE_URL: postgresql://policybridge_app:ci-only-application@127.0.0.1:5432/policybridge
+          PB_DATABASE_ADMIN_URL: postgresql://policybridge_migrator:ci-only-migration@127.0.0.1:5432/policybridge
+          PB_OIDC_ISSUER: http://localhost:8080/realms/policybridge
+          PB_OIDC_CLIENT_ID: policybridge
+          PB_APP_ORIGIN: http://localhost:5173
+        run: |
+          docker compose up -d --wait --wait-timeout 90
+          for migration in 001_identity.up.sql 001_identity.down.sql 001_identity.up.sql; do
+            docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U policybridge_migrator -d policybridge < "infra/db/migrations/$migration"
+          done
+          docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U policybridge_migrator -d policybridge < infra/db/seed.sql
+          curl --fail --silent --retry 30 --retry-all-errors --retry-delay 2 "$PB_OIDC_ISSUER/.well-known/openid-configuration" > /dev/null
+          npm run test:e2e -- identity --output=test-results/identity
+      - run: npm run security:check
+      - name: Scan tracked fixtures and configuration for private keys
+        run: |
+          if git grep -n -E -e '-----BEGIN ([A-Z]+ )*PRIVATE KEY-----' -- .env.example fixtures; then
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-evidence
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7

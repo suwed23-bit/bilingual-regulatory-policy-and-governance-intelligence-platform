@@ -1,0 +1,32 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: policybridge
+      POSTGRES_USER: policybridge_migrator
+      POSTGRES_PASSWORD: ${PB_DB_ADMIN_PASSWORD:?Set PB_DB_ADMIN_PASSWORD}
+      PB_DB_APP_PASSWORD: ${PB_DB_APP_PASSWORD:?Set PB_DB_APP_PASSWORD}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./infra/db/init.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U policybridge_migrator -d policybridge"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev", "--import-realm"]
+    environment:
+      PB_OIDC_CLIENT_SECRET: ${PB_OIDC_CLIENT_SECRET:?Set PB_OIDC_CLIENT_SECRET}
+      PB_FIXTURE_PASSWORD: ${PB_FIXTURE_PASSWORD:?Set PB_FIXTURE_PASSWORD}
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./infra/keycloak/realm.json:/opt/keycloak/data/import/realm.json:ro
+
+volumes:
+  database:

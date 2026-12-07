@@ -1,2 +1,52 @@
 # PolicyBridge
-Maldives-first bilingual regulatory, policy and governance intelligence. Documentation-only baseline; no application is implemented. Start with AGENTS.md and HANDOFF.md, then docs/MASTER_SPEC.md. Open a Codespace, ask Codex to inspect and propose Phase 0, and approve its plan before edits. Never upload actual confidential policies to this public repository. All technology choices remain subject to approved implementation plans.
+
+PolicyBridge connects Maldivian regulatory, policy, and governance documents at provision level in English and Dhivehi. Start with [AGENTS.md](AGENTS.md), [HANDOFF.md](HANDOFF.md), and the [master specification](docs/MASTER_SPEC.md).
+
+## Phase 0 local setup
+
+Use Linux or Codespaces with Node.js from `.nvmrc` and npm 11.19.1. The local scaffold serves a synthetic bilingual specimen and a versioned health endpoint. No credentials or AI provider are required.
+
+```sh
+npm ci
+npm run dev:api
+```
+
+In a second terminal, run `npm run dev` and open http://127.0.0.1:5173. Vite proxies `/api` to the API on port 3001. The processes listen on loopback. In Codespaces, keep forwarded ports private.
+
+Run `npm run build` to produce `dist/web` and `dist/api`. Use `node dist/api/apps/api/src/server.js` to smoke-test the compiled API. Install the test browser with `npx playwright install --with-deps chromium` on a machine where OS dependency installation is authorized. See [Phase 0 validation](docs/PHASE_0_VALIDATION.md) for checks.
+
+Only synthetic data belongs in this public repository. Follow the approval gate before new implementation or deployment.
+
+## Local workspace sign-in
+
+The workspace slice uses PostgreSQL and a local Keycloak realm. Use Docker Compose and synthetic users only. Bindings are on loopback. Keep the identity provider and database ports private. Web sign-in uses the exact origin `http://localhost:5173` and the realm issuer `http://localhost:8080/realms/policybridge`. The forwarded Codespaces preview already works for the Phase 0 specimen. A hosted sign-in callback requires separate approved configuration.
+
+On the first run, create local passwords and start the two services. Keep the generated values for subsequent restarts of the same local database.
+
+```sh
+export PB_DB_ADMIN_PASSWORD="$(openssl rand -hex 24)"
+export PB_DB_APP_PASSWORD="$(openssl rand -hex 24)"
+export PB_OIDC_CLIENT_SECRET="$(openssl rand -hex 24)"
+export PB_FIXTURE_PASSWORD="$(openssl rand -hex 24)"
+docker compose up -d --wait
+docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U policybridge_migrator -d policybridge < infra/db/migrations/001_identity.up.sql
+docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U policybridge_migrator -d policybridge < infra/db/seed.sql
+export PB_DATABASE_URL="postgresql://policybridge_app:${PB_DB_APP_PASSWORD}@127.0.0.1:5432/policybridge"
+export PB_OIDC_ISSUER=http://localhost:8080/realms/policybridge
+export PB_OIDC_CLIENT_ID=policybridge
+export PB_APP_ORIGIN=http://localhost:5173
+export PB_AUTH_ENABLED=true
+curl --fail --silent --retry 30 --retry-all-errors --retry-delay 2 "$PB_OIDC_ISSUER/.well-known/openid-configuration" > /dev/null
+npm run dev:api
+```
+
+In a second terminal run `npm run dev`, open `http://localhost:5173`, and sign in as `north` or `south` using the generated fixture password. The migration runs once per fresh database. Restarts reuse the existing PostgreSQL data and consistently configured credentials. App logout ends the PolicyBridge session. The IdP can still hold its own single sign-on session.
+
+To run the identity browser tests, stop the development web and API processes so Playwright can start them. In the environment containing the above settings, also set:
+
+```sh
+export PB_DATABASE_ADMIN_URL="postgresql://policybridge_migrator:${PB_DB_ADMIN_PASSWORD}@127.0.0.1:5432/policybridge"
+npm run test:e2e -- identity --output=test-results/identity
+```
+
+The identity browser tests intentionally revoke a synthetic membership and expire a synthetic session. Use a disposable local database only. `001_identity.down.sql` drops the four identity and membership tables and the login-attempt table. Verify it on disposable data. Back up any retained environment before a rollback.
