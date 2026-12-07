@@ -78,6 +78,14 @@ test("sign-in, scoped access, revocation, expiration, callback replay and logout
       ).status(),
     ).toBe(403);
 
+    const documentDownload = `/api/v1/workspaces/${north}/documents/50000000-0000-4000-8000-000000000001/download`;
+    if (process.env.PB_PRIVATE_DOCUMENT_ROOT) {
+      const allowed = await a.request.get(documentDownload);
+      expect(allowed.status()).toBe(200);
+      expect(await allowed.text()).toBe("Synthetic PolicyBridge original.\n");
+      expect((await b.request.get(documentDownload)).status()).toBe(404);
+    }
+
     await first.getByLabel("Select a workspace").selectOption(north);
     await expect(first.getByRole("status")).toHaveText("Synthetic North");
 
@@ -91,6 +99,10 @@ test("sign-in, scoped access, revocation, expiration, callback replay and logout
     expect(await (await a.request.get("/api/v1/workspaces")).json()).toEqual(
       [],
     );
+
+    if (process.env.PB_PRIVATE_DOCUMENT_ROOT) {
+      expect((await a.request.get(documentDownload)).status()).toBe(404);
+    }
 
     const replay = await b.request.get(previousCallback);
     expect(replay.status()).toBe(400);

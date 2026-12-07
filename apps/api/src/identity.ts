@@ -9,6 +9,7 @@ import {
   workspaceListSchema,
   workspaceSchema,
 } from "../../../packages/contracts/src/index.js";
+import { registerDocuments } from "./documents.js";
 import type { AuthConfig } from "./auth-config.js";
 
 const loginLifetime = 300;
@@ -22,6 +23,7 @@ const digest = (value: string) =>
 export async function registerIdentity(
   app: FastifyInstance,
   config: AuthConfig,
+  documentRoot?: string,
 ) {
   const origin = new URL(config.origin);
   const callback = new URL("/api/v1/auth/callback", origin);
@@ -65,6 +67,8 @@ export async function registerIdentity(
     );
     return result.rows[0]?.user_id;
   }
+
+  if (documentRoot) registerDocuments(app, db, principal, documentRoot);
 
   app.get("/api/v1/auth/session", async (request) =>
     identitySchema.parse({

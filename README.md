@@ -50,3 +50,38 @@ npm run test:e2e -- identity --output=test-results/identity
 ```
 
 The identity browser tests intentionally revoke a synthetic membership and expire a synthetic session. Use a disposable local database only. `001_identity.down.sql` drops the four identity and membership tables and the login-attempt table. Verify it on disposable data. Back up any retained environment before a rollback.
+
+## Local private documents
+
+Use a disposable, seeded identity database and synthetic files only. From the
+repository root, apply the document migration and seed after the identity setup:
+
+```sh
+docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U policybridge_migrator -d policybridge < infra/db/migrations/002_documents.up.sql
+docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U policybridge_migrator -d policybridge < infra/db/seed-documents.sql
+export PB_PRIVATE_DOCUMENT_ROOT="$(mktemp -d)"
+cp fixtures/synthetic/documents/* "$PB_PRIVATE_DOCUMENT_ROOT/"
+```
+
+Start the API from the repository root with the identity settings above. The
+storage directory must be absolute, outside the project, and writable only by a
+trusted local operator. If the variable is unset, document routes are disabled.
+The workspace documents endpoint supports `limit` (1–100, default 25) and an
+`after` cursor set to the last returned document UUID. Append a document UUID for
+detail and `/download` for its latest original. Inaccessible detail and download
+requests return 404. Workspace members need an explicit grant for restricted
+documents, even if they own the workspace. Existing transfers may complete after
+revocation.
+
+The focused integration test uses disposable fixture state and restores grants
+and membership in cleanup. With that database running, use:
+
+```sh
+PB_DOCUMENT_TEST_ADMIN_URL="$PB_DATABASE_ADMIN_URL" \
+PB_DOCUMENT_TEST_APP_URL="$PB_DATABASE_URL" npm run test:integration
+```
+
+The identity end-to-end command also exercises document download and revocation
+when the document root is set. Unset the root and restart the API to disable
+document routes without touching data. The down migration drops document
+metadata, versions, and grants, while stored files remain in place.

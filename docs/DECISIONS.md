@@ -19,3 +19,14 @@ Rollback is a source-level revert of the scaffold. No migrations are part of Pha
 ## Phase 1 identity and tenancy — 2026-12-07
 
 Owner approved the local identity and workspace slice with “okay”. Use a local Keycloak realm with synthetic users, the Node OIDC client, and opaque server-side sessions. Use PostgreSQL for identity and membership, a migration role separate from the runtime role, and an active membership predicate in every workspace query. Keycloak identities are keyed by issuer and subject. Keep the Phase 0 preview available with identity disabled. Defer hosted callbacks, managed provider selection, privileged MFA enforcement for real users, audit persistence, workspace administration, and documents to later approval. The first migration has a destructive down path for disposable verification only.
+
+## Phase 1 private documents — 2026-12-07
+
+Owner approved a local, read-only API slice for private document metadata,
+access grants, and original downloads. Use workspace-aware relational keys,
+active membership for every read, and explicit grants for restricted documents
+regardless of workspace role. Use a local private directory and stream through
+the API so new requests recheck authorization. Use operator-seeded synthetic
+originals and retain SHA-256 as stored provenance. Revisit hosted object storage
+and upload, integrity verification, retention, and audit workflows when those
+slices are approved.

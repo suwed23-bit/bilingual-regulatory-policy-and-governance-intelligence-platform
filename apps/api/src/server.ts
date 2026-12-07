@@ -1,3 +1,5 @@
+import { realpath, stat } from "node:fs/promises";
+import { isAbsolute, relative, sep } from "node:path";
 import { createApp } from "./app.js";
 import { authConfig } from "./auth-config.js";
 import { registerIdentity } from "./identity.js";
@@ -5,8 +7,27 @@ import { registerIdentity } from "./identity.js";
 const app = createApp();
 try {
   const config = authConfig(process.env);
-  if (config) await registerIdentity(app, config);
-  else
+  if (config) {
+    const configuredRoot = process.env.PB_PRIVATE_DOCUMENT_ROOT;
+    let documentRoot: string | undefined;
+    if (configuredRoot) {
+      if (!isAbsolute(configuredRoot))
+        throw new Error("Expected absolute storage path");
+      documentRoot = await realpath(configuredRoot);
+      const fromRepo = relative(await realpath(process.cwd()), documentRoot);
+      if (
+        (!isAbsolute(fromRepo) &&
+          fromRepo !== ".." &&
+          !fromRepo.startsWith(`..${sep}`)) ||
+        !(await stat(documentRoot)).isDirectory()
+      ) {
+        throw new Error(
+          "Expected private document directory outside the project",
+        );
+      }
+    }
+    await registerIdentity(app, config, documentRoot);
+  } else
     app.get("/api/v1/auth/session", async () => ({
       enabled: false,
       signedIn: false,

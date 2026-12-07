@@ -60,3 +60,77 @@ Still open: remote CI, manual screen-reader pass, qualified Dhivehi review, host
 On 2026-12-07, the owner approved committing and pushing the existing Phase 0 and Phase 1 work directly to `origin/main` from base `018e295`. This release includes the files and local-only migration documented above. The release adds no production deployment or migration execution. To roll back the source release after publication, revert its commit through the repository's approved workflow.
 
 Release checks passed: `npm run lint`, `npm run typecheck`, `npm run test:unit`, `npm run test:integration`, `node --import tsx --test tests/security.test.ts`, and `git diff --check`. The browser, audit, and build results above are from the implementation sessions. Verify the remote commit and CI after the push.
+
+## Phase 1 private document metadata and storage — 2026-12-07
+
+The owner replied “approved” to the local API-only proposal. Work began on
+`main` at `a028026` with a clean working tree.
+
+- API and contracts: `apps/api/src/documents.ts`, `apps/api/src/identity.ts`,
+  `apps/api/src/server.ts`, and `packages/contracts/src/index.ts` implement
+  private workspace lists, metadata detail, and latest-original download.
+- Database and fixtures: `infra/db/migrations/002_documents.up.sql`,
+  `infra/db/migrations/002_documents.down.sql`, `infra/db/seed-documents.sql`,
+  and `fixtures/synthetic/documents/` add tenant-aware metadata, immutable
+  originals for the read-only runtime role, and synthetic grants and data.
+- Verification and operations: `apps/api/src/documents.test.ts`,
+  `tests/e2e/identity.spec.ts`, `README.md`, `docs/DECISIONS.md`, and this handoff.
+
+Document routes require identity plus an external local storage directory.
+Restricted access requires an explicit grant. The API rechecks membership and
+grants for each request, streams authorized originals, and returns no storage
+keys in metadata. A transfer already authorized can complete after revocation.
+The recorded SHA-256 is provenance. Downloads check regular-file status and
+size. Write-time integrity checks, uploads, ACL management, audit persistence,
+hosted storage, production configuration, and a document UI are still open.
+
+Applied `migrations/001_identity.up.sql`, `seed.sql`,
+`migrations/002_documents.up.sql`, `migrations/002_documents.down.sql`,
+`migrations/002_documents.up.sql`, and `seed-documents.sql` in that order with
+`docker exec -i policybridge-document-test psql -v ON_ERROR_STOP=1 -U policybridge_migrator -d policybridge`
+against disposable PostgreSQL 17. All passed. A production migration was not run.
+For a runtime rollback, unset `PB_PRIVATE_DOCUMENT_ROOT` and restart. The
+document down migration drops all three new tables and leaves files in place.
+Back up retained metadata before any destructive rollback.
+
+`npm run format:check`, `npm run lint`, `npm run typecheck`,
+`npm run test:unit`, `npm run build`, and `git diff --check` passed.
+The initial type check exposed a possibly absent version row, corrected before
+the final pass. `npm run security:check` passed with zero reported vulnerabilities
+after retrying with network access following a registry DNS failure.
+`PB_DOCUMENT_TEST_ADMIN_URL=<disposable migrator URL> PB_DOCUMENT_TEST_APP_URL=<disposable runtime URL> npm run test:integration`
+passed all three reported tests with both URLs set. The document test covers
+grant and membership revocation, two-tenant isolation, pagination, key
+redaction, downloads, missing originals, and symlink rejection.
+
+With Chromium and runtime libraries extracted under `/tmp`,
+`PLAYWRIGHT_BROWSERS_PATH=/tmp/policybridge-document-browsers LD_LIBRARY_PATH=/tmp/policybridge-document-libs/root/usr/lib/x86_64-linux-gnu npm run test:e2e -- foundation --output=test-results/document-foundation-regression`
+passed all 21 cases in 24.9 seconds. It produced eight screenshots covering
+desktop and mobile, both themes, and both directions with zero automated axe
+violations. The dependency download did not install system packages. The
+first identity regression attempt stopped at Keycloak readiness before running
+its tests. A single `docker stats --no-stream` sample during the successful
+retry startup measured PostgreSQL at 0.02% CPU and 31.19 MiB, and Keycloak at
+2.09% CPU and 544.9 MiB. These figures are local container samples.
+
+With the same library and browser paths, synthetic identity, and
+`PB_PRIVATE_DOCUMENT_ROOT` set, `npm run test:e2e -- identity --output=test-results/document-identity-regression`
+passed both cases in 14.9 seconds. The signed-in owner downloaded the fixture,
+the other tenant received 404, and the owner received 404 after revocation.
+Four workspace screenshots cover desktop and mobile, both themes, and both
+directions with zero automated axe violations. Both disposable containers
+were stopped after the run. Keycloak emitted a local client deprecation warning
+for Full Scope Allowed. Manual screen-reader and qualified Dhivehi review
+remain open. The changes are in the local working tree.
+
+Next proposed task for separate approval is a local synthetic upload and
+quarantine slice with validation, limits, and storage/database failure handling.
+
+## Private document release record — 2026-12-07
+
+The owner approved committing and pushing the private document slice to `main`
+and approved `f0d1a54` as the release base after GitHub advanced. The
+fast-forward preserved the separately added `NEXT_TASK.md`. This commit includes
+the files, migration, rollback, and test evidence listed above. The release
+applies no remote migrations and starts no deployment. The broader sequencing
+proposal remains in `NEXT_TASK.md`.
