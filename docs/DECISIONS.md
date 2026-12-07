@@ -84,3 +84,28 @@ four, averaging 13.5 tokens per word. Keep Apache-2.0 ByT5-small as the
 alternative if mT5 fails on wider script coverage or training quality. This
 is a tokenizer comparison. Release and training decisions require separate
 evidence and approval.
+
+## PLE 0.2 acquisition and training preparation — 2026-12-07
+
+The owner replied “yes” to syncing to `f31fb77`, verifying candidate
+rights, preparing acquisition and implementing training tooling with a
+synthetic CPU check. Real acquisition, GPU runs and application integration
+require separate approval. The source registry records decisions per
+document version. Both sides of a bilingual pair require supporting rights
+evidence and reviewer clearance. A public index or dataset card is evidence
+about availability and stated terms. Clearance is a human decision.
+
+Use a bounded, offline, bidirectional seq2seq LoRA experiment once the corpus,
+model artifacts and hardware are approved. Train on paired directions together,
+reject oversize samples, use validation loss for checkpoint selection, and seal
+the reviewed test benchmark by manifest. Store adapter and optimizer tensors in
+SafeTensors with local hashes and keep artifacts outside the repository. The
+run approval record binds corpus, configuration, model assets and cost ceiling.
+A separately generated tiny random-model adapter serves only as execution and
+resume evidence.
+
+mT5-small remains the provisional first architecture after the tokenizer
+comparison. Its pinned upstream listing shows a 1.2 GB PyTorch pickle
+checkpoint and no verified SafeTensors weight file. Require a vetted,
+provenance-linked alternative export or a separately approved conversion
+before real training. No base model was downloaded in this slice.

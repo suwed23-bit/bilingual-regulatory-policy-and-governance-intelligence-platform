@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "seed": 20261207,
+  "max_steps": 200,
+  "max_seconds": 7200,
+  "max_train_pairs": 1000,
+  "max_input_tokens": 256,
+  "max_target_tokens": 256,
+  "accumulation": 4,
+  "eval_every": 20,
+  "patience": 3,
+  "learning_rate": 0.0002,
+  "lora_rank": 8,
+  "lora_alpha": 16,
+  "lora_dropout": 0.05
+}

@@ -497,3 +497,152 @@ Release checks passed. Ran `python3 -B -m unittest discover -s language-engine/t
 `npm run typecheck`, and `npm run test:unit`. The preceding section
 records the offline benchmark and tokenizer evidence. Browser and database
 tests were outside this tooling-only release.
+
+## PLE 0.2 rights and training preparation — 2026-12-07
+
+The owner replied “yes” to fast-forwarding to
+`f31fb770ac65f06fd85275a528142f65e254dacf` and preparing PLE 0.2,
+including synthetic CPU verification. Started from clean `main` at
+`68b02cc`. Base CI run 47864801872 passed. This session's changes are local.
+
+### Changes and scope
+
+- `language-engine/manifests/sources.json` contains rights evidence and
+  acquisition steps, including the bilingual Constitution candidate,
+  People's Majlis publications, Radheef discovery, and an original corpus
+  commissioning option. Six records remain pending and two are denied.
+  The WIPO Lex courtesy translation of the 2024 version of the Maldives
+  Copyrights and Related Rights Act, section 6(b), supplies a statutory
+  lead for official texts and translations. A qualified reviewer must
+  verify the operative text, the status and edition of each translation,
+  and permitted uses. The Alakxender card's CC BY 4.0 declaration does
+  not resolve underlying rights. Neobe describes research-only gated
+  access and generated English targets, and Nau SFT describes
+  noncommercial use and mixed underlying rights. Neither is eligible
+  for this commercial pilot. No source was cleared and no corpus was
+  acquired. For original content, obtain written rights from both source
+  authors and translators and appoint an independent qualified reviewer.
+- `language-engine/train.py` loads only a bounded, manifest-verified
+  commercial-use corpus for real training. It rechecks rights decisions
+  and document versions, split overlap, benchmark coverage, asset hashes,
+  the approved run record and hardware. It uses balanced directions,
+  explicit token bounds, masked target padding, q/v LoRA, gradient
+  accumulation, validation loss, early stopping, and local checkpoint and
+  optimizer resume via SafeTensors. `manifests/ple-0.2.json` sets the pilot
+  cap at 1,000 train/validation pairs, 200 steps, 7,200 active seconds,
+  and 256 input/target tokens. At most 12 GiB is allowed for the Torch
+  GPU allocator. The preflight requires a GPU with at least 14 GiB device
+  memory. These are limits, not measured training requirements.
+- `language-engine/evaluate.py` adds offline candidate evaluation against
+  the same frozen benchmark, with hashes, explicit incomplete outputs,
+  directional/domain metrics and a blind review packet. It rejects
+  synthetic checkpoints. Comparative real-data scores and qualified human
+  judgments are still pending.
+- `language-engine/notebooks/ple-0.2.ipynb` covers setup, CPU smoke,
+  locally supplied approved GPU data, resume, evaluation and local
+  archive export. Default cells use synthetic CPU smoke. GPU execution,
+  dependency installation and export are explicitly selectable. No
+  hosted run occurred. `requirements.lock` now pins PEFT 0.18.0,
+  Accelerate 1.12.0 and psutil 7.2.2 alongside the existing evaluation
+  environment. `tests/test_train.py` covers configuration, batching,
+  verified split/rights input, hash failure, seed order and run approval
+  binding. `docs/DECISIONS.md` records the decisions.
+
+No app, database migrations, production models, corpus transfers or
+deployment changes. Roll back by reverting the source changes after
+publication and retaining local evidence independently. Translation stays
+evaluation-only. Preserve the current shell, ingestion, ACLs and reviews.
+
+### Real-pilot preparation and approvals
+
+The pinned mT5-small upstream lists an approximately 1.2 GB PyTorch
+pickle checkpoint. Verified SafeTensors weights linked to that same
+revision are unconfirmed. Keep the declared Apache-2.0 model and ByT5
+alternative conditional on lineage and a safe asset. Reserve a proposed
+16 GiB GPU and about 5 GiB of local disk for base assets, optimizer and
+artifacts. System RAM, warm/cold latency and GPU occupancy need measurement.
+Keep the proposed cloud cost ceiling at USD 0. Free Colab capacity varies.
+The Codespace is suitable for the offline pipeline and CPU smoke.
+
+After rights decisions, verify that the frozen snapshot has separate
+document families and at least 20 reviewed legal references per direction
+plus a general set. Create a private approval JSON with
+`scope: ple-0.2-real-training`, `owner_approval`, `rights_review`,
+`base_model`, `base_revision`, `base_license`, `base_license_evidence`,
+`base_files` (filename to SHA-256), `corpus_manifest_sha256`,
+`config_sha256`, and `compute_ceiling_usd: 0`. Refer to the actual
+review and approval records. This is a binding record for local
+preflight, not an automated rights decision.
+
+Use the following commands only after the distinct approvals and inputs
+exist. Keep the output, checkpoints and artifacts in a controlled location.
+
+```sh
+python -B language-engine/corpus.py build --registry "$PLE_REGISTRY" --input "$PLE_PAIRS" --output "$PLE_CORPUS" --freeze
+python -B language-engine/train.py pilot --config language-engine/manifests/ple-0.2.json --corpus "$PLE_CORPUS" --registry "$PLE_REGISTRY" --base "$PLE_BASE" --approval "$PLE_APPROVAL" --output "$PLE_RUN"
+python -B language-engine/evaluate.py baseline --checkpoint "$PLE_BASELINE" --input "$PLE_CORPUS/benchmark.json" --output "$PLE_BASELINE_REPORT"
+python -B language-engine/evaluate.py candidate --checkpoint "$PLE_SELECTED_CHECKPOINT" --base "$PLE_BASE" --corpus "$PLE_CORPUS" --registry "$PLE_REGISTRY" --output "$PLE_CANDIDATE_REPORT"
+```
+
+Append `--resume "$PLE_RUN/step-NNNN"` to the pilot command to resume a
+verified checkpoint. Select a checkpoint on validation data before
+evaluating the test set. The next task for approval is to clear and
+acquire the first bounded source set or commission original bilingual
+pairs, arrange qualified review, and approve an exact safe model and
+compute plan. PLE 0.2 remains incomplete until an actual rights-cleared
+training run and comparative evaluation exist.
+
+### Verification and evidence
+
+- `python3 -B -m unittest discover -s language-engine/tests` passed 19
+  tests. `python3 -B language-engine/corpus.py validate --registry language-engine/manifests/sources.json`
+  reported six pending and two denied. `npm run lint && npm run typecheck && npm run test:unit && git diff --check`
+  passed. Since this changes only offline tooling, browser and database
+  tests were outside this slice.
+- `/tmp/policybridge-mt5-venv/bin/python -m pip install peft==0.18.0 accelerate==1.12.0`
+  installed the pinned training libraries into the existing temporary
+  environment. `/tmp/policybridge-mt5-venv/bin/python -m pip check` passed.
+- Let `proof=/tmp/ple02-final.GpkaaV` and
+  `py=/tmp/policybridge-mt5-venv/bin/python`. Ran
+  `"$py" -B language-engine/train.py smoke --output "$proof/resumed" --stop-after 1`,
+  then `"$py" -B language-engine/train.py smoke --output "$proof/resumed" --resume "$proof/resumed/step-0001"`,
+  then `"$py" -B language-engine/train.py smoke --output "$proof/uninterrupted"`.
+  All passed. The two-step CPU run used two synthetic training pairs in
+  both directions, one synthetic validation pair and 384 trainable LoRA
+  parameters. `cmp` passed for both resumed versus uninterrupted step-0002
+  adapters and both optimizer SafeTensors files. Adapter SHA-256 is
+  `337681af1a3c4c81ac2ab0249ccb9c9f69c9a72e6d46e01a2d9cf127a417b8a3`.
+  Optimizer SHA-256 is
+  `cb0107f28caafaf067d6e8830aa6e203b3756a2d8b2e7a07a8c020384b042bc6`.
+  CPU peak RSS was at most 351,696 KiB across these runs. The losses
+  exercise the smoke path and are not language quality evidence. PEFT
+  warned about missing on-disk base config for the intentionally
+  in-memory random model.
+- `"$py" -B language-engine/evaluate.py candidate --checkpoint "$proof/resumed/step-0002" --base "$proof/unused" --corpus "$proof/unused" --registry "$proof/unused" --output "$proof/rejected"`
+  rejected the synthetic adapter as expected and created no output.
+  Compiled and executed the notebook's default code cells with
+  `"$py" -B -` using a JSON cell runner in the repository root. The local
+  default CPU smoke and resume passed. Hosted GPU, real-data training,
+  real candidate inference and qualified review were not exercised.
+- `/tmp/policybridge-mt5-venv/bin/python -B language-engine/evaluate.py baseline --checkpoint /tmp/policybridge-mt5 --input fixtures/synthetic/translation-smoke.json --output /tmp/ple02-baseline.iTgF8K/result`
+  produced all eight synthetic outputs and reproduced the country
+  substitution and currency threshold error. Peak RSS was 1,143,072 KiB
+  and total process CPU was 89.01 s. The two batch wall-time values
+  include checkpoint load and ran alongside other local checks. They
+  are not a representative inference latency measurement.
+
+## PLE 0.2 preparation release record — 2026-12-07
+
+The owner replied “yes” to one commit and a direct push to `origin/main`
+from `f31fb77`. The release publishes the rights register, pilot
+configuration, trainer, candidate evaluator, notebook, locked
+dependencies, tests and documentation. Translation stays evaluation-only.
+No corpus, model weights, generated checkpoints, database migration or
+deployment is part of the release. Roll back with a source revert.
+
+Release checks passed. Ran `python3 -B -m unittest discover -s language-engine/tests`
+(19 tests), `python3 -B language-engine/corpus.py validate --registry language-engine/manifests/sources.json`
+(six pending and two denied), `npm run lint`, `npm run typecheck`,
+`npm run test:unit`, and `git diff --check`. The prior section records
+synthetic CPU checkpoint/resume evidence and the still-open rights and
+base model gates.

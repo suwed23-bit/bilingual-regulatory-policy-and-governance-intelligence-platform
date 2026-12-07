@@ -8,14 +8,25 @@
       "status": "pending",
       "note": "Dataset candidate. Verify originating documents, alignment process and rights by document version.",
       "declared_dataset_license": "CC-BY-4.0",
-      "reported_pairs": 56556
+      "reported_pairs": 56556,
+      "rights_evidence_url": "https://creativecommons.org/licenses/by/4.0/legalcode.en",
+      "clearance_steps": [
+        "Get a document-version inventory with primary URLs and separate human, machine and unknown target labels.",
+        "Verify the source and translation rights independently for each version.",
+        "Record attribution, changes and applicable CC BY notice; obtain reviewer approval before importing."
+      ]
     },
     {
       "id": "alakxender-legal-translations",
       "url": "https://huggingface.co/datasets/alakxender/dv-en-legal-translations",
       "publisher": "alakxender",
       "status": "pending",
-      "note": "Dataset candidate. Verify source documents and identify any machine-generated translations."
+      "note": "Dataset candidate. Verify source documents and identify any machine-generated translations.",
+      "clearance_steps": [
+        "Obtain a versioned dataset card and source inventory from the publisher.",
+        "Document the license and provenance per input and target, including machine-generated portions.",
+        "Leave pending until version, rights and reviewer evidence are available."
+      ]
     },
     {
       "id": "neobe-parallel",
@@ -23,7 +34,11 @@
       "publisher": "Neobe",
       "status": "denied",
       "note": "Excluded from PLE 0.1. The card identifies gated research-only access and Gemini-generated English targets. These targets cannot serve as human references.",
-      "declared_dataset_license": "research-only; no redistribution"
+      "declared_dataset_license": "research-only; no redistribution",
+      "rights_evidence_url": "https://huggingface.co/datasets/Neobe/dhivehi-english-parallel-corpus/blob/main/README.md",
+      "clearance_steps": [
+        "Exclude from this commercial pilot and all human-reference splits."
+      ]
     },
     {
       "id": "maldives-constitution-bilingual",
@@ -31,7 +46,42 @@
       "publisher": "WIPO Lex (repository); Maldives Attorney General’s Office (parallel English publication)",
       "status": "pending",
       "note": "WIPO lists Maldivian and English texts. Verify version against the Attorney General's English functional translation and original law, then verify use rights and obtain qualified review. Official publication does not satisfy clearance.",
-      "related_publication": "https://www.agoffice.gov.mv/files/English-constitution.pdf"
+      "related_publication": "https://www.agoffice.gov.mv/files/English-constitution.pdf",
+      "rights_evidence_url": "https://www.wipo.int/wipolex/en/legislation/details/22831",
+      "preliminary_rights_basis": "Section 6(b) in the courtesy translation describes official texts and official translations. Verify the current Dhivehi law and official translation status before entering a rights decision.",
+      "clearance_steps": [
+        "Identify identical editions, amendments and clause numbering of both texts.",
+        "Obtain qualified confirmation of official translation status and document-specific rights for acquisition, commercial training/evaluation and redistribution.",
+        "Record the relevant official source and any required attribution, then get independent bilingual review."
+      ]
+    },
+    {
+      "id": "maldives-majlis-publications",
+      "url": "https://majlis.gov.mv/en/secretariate/regulations?page=1",
+      "publisher": "People’s Majlis of Maldives",
+      "status": "pending",
+      "note": "Official publication index. Identify same-version Dhivehi and English pairs and document official status and rights edition by edition."
+    },
+    {
+      "id": "dhivehi-academy-radheef",
+      "url": "https://apps.apple.com/us/app/dhivehi-bahuge-radheef/id1610902373",
+      "publisher": "Dhivehi Academy (dictionary source to verify)",
+      "status": "pending",
+      "note": "Dictionary discovery only. Verify original publisher and rights, and obtain explicit extraction, training and evaluation permission. Dictionary terms do not count as legal reference pairs."
+    },
+    {
+      "id": "nau-sft-mixed",
+      "url": "https://huggingface.co/datasets/nau-ai/nau-sft",
+      "publisher": "Nau AI",
+      "status": "denied",
+      "note": "Card describes mixed source rights and research/noncommercial use. Excluded from the commercial pilot."
+    },
+    {
+      "id": "original-bilingual-pilot-proposal",
+      "url": "https://github.com/suwed23-bit/bilingual-regulatory-policy-and-governance-intelligence-platform/blob/f31fb770ac65f06fd85275a528142f65e254dacf/NEXT_TASK.md",
+      "publisher": "PolicyBridge proposed commissioning",
+      "status": "pending",
+      "note": "No original corpus commissioned. Owner can choose original policy-style and general prose. Obtain written rights from authors and translators, record scope and attribution, and retain independent bilingual legal reviewers. Reserve unseen document families before drafting references."
     }
   ]
 }

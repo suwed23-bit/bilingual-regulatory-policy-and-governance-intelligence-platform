@@ -5,12 +5,15 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
+import resource
 import statistics
 import subprocess
 import sys
 import tempfile
+import time
 
-from corpus import canonical, file_sha, normalized, strict_json, text, THAANA
+from corpus import canonical, file_sha, normalized, strict_json, text, LATIN, THAANA
 
 
 HERE = Path(__file__).resolve().parent
@@ -143,6 +146,95 @@ def run_baseline(checkpoint, fixture, output):
     return report
 
 
+def evaluate_candidate(args):
+    """Evaluate a separately authorized pilot checkpoint on the frozen reference set."""
+    import torch
+    from peft import LoraConfig, TaskType, get_peft_model, get_peft_model_state_dict, set_peft_model_state_dict
+    from safetensors.torch import load_file
+    from transformers import AutoTokenizer, MT5ForConditionalGeneration, T5ForConditionalGeneration
+    from train import Config, TARGETS, preflight, private_path, verified_file, verify_base
+
+    started = time.monotonic()
+    output = private_path(args.output)
+    checkpoint = private_path(args.checkpoint)
+    state = strict_json((checkpoint / "run.json").read_text(encoding="utf-8"))
+    if state.get("mode") != "real-data-pilot":
+        raise ValueError("Synthetic checkpoints are ineligible for comparative evaluation")
+    identity = state["identity"]
+    config = Config(**identity["config"]).validate()
+    _, corpus_sha = preflight(args.corpus, args.registry, config)
+    if corpus_sha != identity["corpus_sha256"]:
+        raise ValueError("Candidate must be evaluated on the original frozen corpus")
+    base = verify_base(args.base, identity)
+    adapter_path = checkpoint / "adapter_model.safetensors"
+    verified_file(adapter_path, state["files"]["adapter_model.safetensors"])
+    cases_path = args.corpus / "benchmark.json"
+    cases = load_cases(cases_path)
+
+    torch.set_num_threads(2)
+    tokenizer = AutoTokenizer.from_pretrained(base, local_files_only=True, trust_remote_code=False)
+    model_type = strict_json((base / "config.json").read_text(encoding="utf-8"))["model_type"]
+    model_class = MT5ForConditionalGeneration if model_type == "mt5" else T5ForConditionalGeneration
+    model = get_peft_model(model_class.from_pretrained(base, local_files_only=True, use_safetensors=True), LoraConfig(
+        task_type=TaskType.SEQ_2_SEQ_LM, target_modules=list(TARGETS), r=config.lora_rank,
+        lora_alpha=config.lora_alpha, lora_dropout=config.lora_dropout, bias="none",
+    ))
+    adapter = load_file(adapter_path)
+    expected = get_peft_model_state_dict(model)
+    if adapter.keys() != expected.keys() or any(adapter[key].shape != expected[key].shape for key in expected):
+        raise ValueError("Candidate adapter tensors do not match the base")
+    set_peft_model_state_dict(model, adapter)
+    model.eval()
+    results, segment_seconds = [], []
+    with torch.inference_mode():
+        for case in cases:
+            if time.monotonic() - started >= args.max_seconds:
+                raise TimeoutError("Candidate evaluation wall-time budget reached")
+            target = case["target"]
+            source = "en" if target == "dv" else "dv"
+            prompt = f"translate {source} to {target}: {normalized(case['text'])}"
+            encoded = tokenizer(prompt, return_tensors="pt")
+            before = time.monotonic()
+            draft = None
+            status = "oversize"
+            if encoded["input_ids"].shape[1] <= config.max_input_tokens:
+                tokens = model.generate(
+                    **encoded, do_sample=False, max_new_tokens=config.max_target_tokens,
+                    max_time=min(30, max(0.01, args.max_seconds - (before - started))),
+                )[0]
+                status = "incomplete"
+                if tokens[-1].item() == tokenizer.eos_token_id:
+                    draft = tokenizer.decode(tokens, skip_special_tokens=True).strip()
+                    status = "produced" if draft else "empty"
+            segment_seconds.append(time.monotonic() - before)
+            results.append({
+                "id": case["id"], "target": target, "output": draft, "status": status,
+                "missingMarkers": [marker for marker in case["markers"]
+                    if not re.search(r"(?<!\d)" + re.escape(marker) + r"(?!\d)", draft or "")],
+                "targetScript": bool((THAANA if target == "dv" else LATIN).search(draft or "")),
+            })
+    groups, packet = summarize(cases, [{"cases": results}])
+    statuses = {item["id"]: item["status"] for item in results}
+    for row in packet:
+        row["status"] = statuses[row["id"]]
+    report = {
+        "model": identity["model"], "revision": identity["revision"], "license": identity["license"],
+        "adapterSha256": file_sha(adapter_path), "checkpointManifestSha256": file_sha(checkpoint / "run.json"),
+        "benchmarkSha256": file_sha(cases_path), "groups": groups, "promotion": "disabled",
+        "humanScoring": "pending", "evaluationCodeSha256": file_sha(Path(__file__)),
+        "totalSeconds": time.monotonic() - started,
+        "segmentSeconds": {"p50": statistics.median(segment_seconds),
+                           "p95": statistics.quantiles(segment_seconds, n=100, method="inclusive")[94]},
+        "peakRssKiB": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+    }
+    output.mkdir(mode=0o700, parents=True, exist_ok=False)
+    (output / "report.json").write_text(canonical(report) + "\n", encoding="utf-8")
+    (output / "review-packet.jsonl").write_text(
+        "".join(canonical(row) + "\n" for row in packet), encoding="utf-8"
+    )
+    return report
+
+
 def tokenizer_report(fixture, sentencepiece_path):
     from sentencepiece import SentencePieceProcessor
     from transformers import ByT5Tokenizer
@@ -181,16 +273,25 @@ def main():
     baseline.add_argument("--checkpoint", required=True, type=Path)
     baseline.add_argument("--input", required=True, type=Path)
     baseline.add_argument("--output", required=True, type=Path)
+    candidate = commands.add_parser("candidate")
+    for option in ("checkpoint", "base", "corpus", "registry", "output"):
+        candidate.add_argument(f"--{option}", required=True, type=Path)
+    candidate.add_argument("--max-seconds", type=int, choices=range(1, 7201), default=1800, metavar="1..7200")
     tokenizer = commands.add_parser("tokenizer")
     tokenizer.add_argument("--sentencepiece", required=True, type=Path)
     tokenizer.add_argument("--input", required=True, type=Path)
     args = parser.parse_args()
     try:
-        report = (run_baseline(args.checkpoint, args.input, args.output) if args.command == "baseline"
-                  else tokenizer_report(args.input, args.sentencepiece))
+        if args.command == "baseline":
+            report = run_baseline(args.checkpoint, args.input, args.output)
+        elif args.command == "candidate":
+            os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
+            report = evaluate_candidate(args)
+        else:
+            report = tokenizer_report(args.input, args.sentencepiece)
         print(canonical(report))
         return 0
-    except (OSError, ValueError, subprocess.SubprocessError, ImportError) as error:
+    except (OSError, ValueError, subprocess.SubprocessError, ImportError, RuntimeError, KeyError, TypeError) as error:
         print(f"Evaluation failed: {error if type(error) is ValueError else type(error).__name__}", file=sys.stderr)
         return 1
 
