@@ -1,0 +1,4 @@
+# Decision log
+2026-12-07: approved product direction: bilingual Maldives-first regulatory and governance intelligence, clause-level connections, minimalist responsive UI with light/dark, security and CPU efficiency, Codex approval gate and session handoff. Public repo contains specifications and synthetic data only.
+Proposed, not yet implementation-approved: React/TypeScript, relational adjacency graph, Cloudflare free-tier-first, optional AI providers, performance budgets, WCAG 2.2 AA. Validate alternatives and current limits in Phase 0.
+ADR template: ID/date/status/proposer, context, options, tradeoffs, decision, consequences, approval reference, rollback/revisit trigger.

@@ -1,0 +1,2 @@
+# PolicyBridge
+Maldives-first bilingual regulatory, policy and governance intelligence. Documentation-only baseline; no application is implemented. Start with AGENTS.md and HANDOFF.md, then docs/MASTER_SPEC.md. Open a Codespace, ask Codex to inspect and propose Phase 0, and approve its plan before edits. Never upload actual confidential policies to this public repository. All technology choices remain subject to approved implementation plans.
