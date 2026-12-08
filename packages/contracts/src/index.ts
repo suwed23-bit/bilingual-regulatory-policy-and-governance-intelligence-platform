@@ -75,3 +75,5 @@ export const translationDraftSchema = z.strictObject({
 });
 
 export * from "./corpus.js";
+
+export * from "./legal.js";

@@ -13,7 +13,7 @@ test("desktop navigation, deep links, collapse and planned modules", async ({
     ["Translator", "/translator"],
     ["Document Library", "/library"],
     ["Knowledge Graph", "/knowledge-graph"],
-    ["Legal Framework", "/legal-framework"],
+    ["Legal Library", "/legal-library"],
     ["Clause Explorer", "/clause-explorer"],
     ["Conflicts & Gaps", "/conflicts-gaps"],
     ["Impact Analysis", "/impact-analysis"],

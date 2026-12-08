@@ -238,3 +238,44 @@ are outside that migration.
 See [the original contribution template](docs/DLCP_CONTRIBUTION_TEMPLATE.md)
 for the first human collection. Apply the existing rights approval gate
 before acquiring third-party texts or starting real training.
+
+## Restricted Legal Library and Clause Explorer
+
+Use a disposable identity and private-document database with migrations 001
+through 003. Apply `infra/db/migrations/007_legal_provisions.up.sql`, then
+provision an existing active workspace member in
+`legal_curators(workspace_id,user_id)` as the migration operator. The existing
+owner/admin/editor upload requirement also applies to import. Set
+`PB_AUTH_ENABLED=true`, `PB_INGESTION_ENABLED=true`, and
+`PB_LEGAL_ENABLED=true` with the existing private storage and local sign-in
+settings. The runtime role cannot grant curator access.
+
+Open `/legal-library` and register the exact source edition. For synthetic
+verification, label the source synthetic, leave verification clear, and use
+an existing synthetic PDF or TXT from `fixtures/synthetic/ingestion/`. Record
+acquisition, storage, indexing and restricted display permission before
+upload. Record export permission separately to enable original downloads.
+Real sources require documented evidence and authorization for the exact
+edition and uses. URLs are metadata and are never fetched by the application.
+
+After extraction is ready, refresh the instrument and open **Review
+provisions**. Select and trim source anchor spans (zero-based UTF-16 offsets,
+end exclusive). Confirm suggestions against the original, select a parent
+where appropriate, and save a reviewed revision. Corrections are separate
+from extracted source text. Split and merge preserve source span coverage
+and require any direct children of replaced provisions to be reassigned first.
+The Clause Explorer links to exact revisions. Search results include only
+current reviewed provisions the curator may read. Public catalog publication
+and access for general workspace members are separate work.
+
+Legal uploads are excluded from the ordinary Document Library, its download
+and extraction endpoints, and Translator. Removing a curator grant, document
+ACL, active membership, or source permission hides the legal document and its
+provisions from subsequent requests. Downloads already received remain copies
+held by their recipients. There is no automatic publication or training.
+
+For rollback, unset `PB_LEGAL_ENABLED` and restart. Previously staged documents
+remain fenced off from ordinary routes. Back up the database and private
+document root before reverting. The 007 down migration refuses to proceed
+while staged sources or legal documents remain. Preserve records and
+objects in the backup before any separately approved deletion.

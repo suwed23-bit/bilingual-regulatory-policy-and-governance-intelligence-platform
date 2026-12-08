@@ -23,7 +23,7 @@ export const routes = {
   translator: ["/translator", "Translator", "ތަރުޖަމާ", Languages],
   library: ["/library", "Document Library", "ލިޔުންތަކުގެ ލައިބްރަރީ", Files],
   graph: ["/knowledge-graph", "Knowledge Graph", "މައުލޫމާތުގެ ގްރާފު", GitFork],
-  legal: ["/legal-framework", "Legal Framework", "ޤާނޫނީ އޮނިގަނޑު", Scale],
+  legal: ["/legal-library", "Legal Library", "ޤާނޫނީ ލައިބްރަރީ", Scale],
   clauses: ["/clause-explorer", "Clause Explorer", "މާއްދާތައް", FileSearch],
   conflicts: [
     "/conflicts-gaps",
@@ -50,8 +50,6 @@ export type Route = keyof typeof routes;
 export const planned = [
   "assistant",
   "graph",
-  "legal",
-  "clauses",
   "conflicts",
   "impact",
   "compliance",

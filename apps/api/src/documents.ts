@@ -1,9 +1,8 @@
-import { constants } from "node:fs";
-import { open } from "node:fs/promises";
-import { join } from "node:path";
+import { documentAccess, serveOriginal } from "./document-access.js";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
+import { legalImport, registerLegalLibrary } from "./legal-library.js";
 import { registerIngestion } from "./ingestion.js";
 import {
   privateDocumentListSchema,
@@ -29,13 +28,7 @@ const latestVersion = `LEFT JOIN LATERAL (
   WHERE workspace_id = d.workspace_id AND document_id = d.id
   ORDER BY sequence DESC LIMIT 1
 ) v ON true`;
-const authorized = `WHERE d.workspace_id = $2 AND EXISTS (
-  SELECT 1 FROM memberships m WHERE m.user_id = $1
-  AND m.workspace_id = d.workspace_id AND m.status = 'active'
-) AND (d.visibility = 'workspace' OR EXISTS (
-  SELECT 1 FROM document_acl a WHERE a.workspace_id = d.workspace_id
-  AND a.document_id = d.id AND a.user_id = $1
-))`;
+const authorized = `${documentAccess} AND NOT COALESCE((to_jsonb(d)->>'legal_only')::boolean, false)`;
 
 interface DocumentRow {
   id: string;
@@ -81,6 +74,9 @@ export function registerDocuments(
       reply.header("Cache-Control", "private, no-store");
     });
     if (ingestionOrigin) {
+      const legalEnabled = process.env.PB_LEGAL_ENABLED === "true";
+      if (legalEnabled)
+        registerLegalLibrary(routes, db, principal, ingestionOrigin, root);
       await registerIngestion(
         routes,
         db,
@@ -89,6 +85,7 @@ export function registerDocuments(
         ingestionOrigin,
         base,
         authorized,
+        legalEnabled ? legalImport : undefined,
       );
     }
     routes.get(base, async (request, reply) => {
@@ -142,33 +139,7 @@ export function registerDocuments(
         [user, workspaceId, documentId],
       );
       if (!version) return reply.code(404).send({ code: "NOT_FOUND" });
-      const key = z.uuid().safeParse(version.object_key);
-      if (!key.success) return reply.code(404).send({ code: "NOT_FOUND" });
-
-      const file = await open(
-        join(root, key.data),
-        constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
-      ).catch((error: NodeJS.ErrnoException) => {
-        if (error.code === "ENOENT" || error.code === "ELOOP") return undefined;
-        throw error;
-      });
-      if (!file) return reply.code(404).send({ code: "NOT_FOUND" });
-      try {
-        const stats = await file.stat();
-        if (!stats.isFile() || stats.size !== version.byte_size) {
-          await file.close();
-          return reply.code(404).send({ code: "NOT_FOUND" });
-        }
-        return reply
-          .type("application/octet-stream")
-          .header("Content-Disposition", 'attachment; filename="document.bin"')
-          .header("X-Content-Type-Options", "nosniff")
-          .header("Content-Length", stats.size)
-          .send(file.createReadStream());
-      } catch (error) {
-        await file.close();
-        throw error;
-      }
+      return serveOriginal(root, version, reply);
     });
   });
 }

@@ -10,6 +10,7 @@ export const requestedAccess = `EXISTS (
   WHERE (d.workspace_id, d.id) = (j.workspace_id, j.document_id)
   AND m.user_id = j.requested_by AND m.status = 'active'
   AND m.role IN ('owner', 'admin', 'editor', 'reviewer')
+  AND NOT COALESCE((to_jsonb(d)->>'legal_only')::boolean, false)
   AND (d.visibility = 'workspace' OR EXISTS (
     SELECT 1 FROM document_acl a WHERE (a.workspace_id, a.document_id, a.user_id)
       = (j.workspace_id, j.document_id, j.requested_by)

@@ -29,6 +29,7 @@ const eligible = `
   CROSS JOIN LATERAL jsonb_array_elements(i.anchors) a
   WHERE m.user_id = $1 AND d.workspace_id = $2 AND d.id = $3 AND m.status = 'active'
   AND i.version_sequence = $4 AND (a->>'number')::int = $5 AND i.status = 'ready'
+  AND NOT COALESCE((to_jsonb(d)->>'legal_only')::boolean, false)
   AND (d.visibility = 'workspace' OR EXISTS (
     SELECT 1 FROM document_acl acl WHERE (acl.workspace_id, acl.document_id, acl.user_id) = ($2, $3, $1)
   ))`;

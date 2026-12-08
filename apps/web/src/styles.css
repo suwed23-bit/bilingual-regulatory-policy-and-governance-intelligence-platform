@@ -588,3 +588,81 @@ button:disabled {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.legal-page {
+  max-inline-size: 68rem;
+  overflow-wrap: anywhere;
+}
+.legal-page form,
+.legal-page details {
+  margin-block: 1rem;
+}
+.legal-page pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+}
+.legal-page summary {
+  min-block-size: 44px;
+  padding-block: 0.5rem;
+}
+.legal-form,
+.legal-metadata,
+.legal-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+}
+.legal-form fieldset,
+.legal-editor fieldset {
+  min-inline-size: 0;
+}
+.legal-page input:not([type="checkbox"]),
+.legal-page textarea {
+  max-inline-size: 100%;
+  inline-size: 100%;
+  min-block-size: 44px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.35rem;
+  padding: 0.45rem;
+  font: inherit;
+}
+.legal-metadata dd {
+  margin: 0;
+}
+.legal-page .action-row {
+  flex-wrap: wrap;
+}
+.legal-editor > fieldset {
+  margin-block: 1rem;
+}
+@media (max-width: 767px) {
+  .legal-form,
+  .legal-metadata,
+  .legal-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  #root:has(.legal-page) {
+    display: grid;
+    block-size: 100dvh;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  #root:has(.legal-page) .application {
+    min-block-size: 0;
+  }
+  #root:has(.legal-page) .application-body {
+    overflow-y: auto;
+    scroll-padding-block: 1rem;
+  }
+  #root:has(.legal-page) .mobile-shortcuts {
+    position: static;
+  }
+  #root:has(.legal-page) main {
+    padding-block-end: 1.5rem;
+  }
+}

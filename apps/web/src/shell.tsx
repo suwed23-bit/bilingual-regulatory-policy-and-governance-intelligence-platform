@@ -3,6 +3,7 @@ import { Menu, PanelLeft, Search, X } from "lucide-react";
 import {
   Link,
   NavLink,
+  Navigate,
   Route as RouterRoute,
   Routes,
   useLocation,
@@ -20,6 +21,13 @@ const PrivateLibrary = lazy(async () => ({
 }));
 const Translator = lazy(async () => ({
   default: (await import("./translator.js")).Translator,
+}));
+
+const LegalLibrary = lazy(async () => ({
+  default: (await import("./legal-library.js")).LegalLibrary,
+}));
+const ClauseExplorer = lazy(async () => ({
+  default: (await import("./clause-explorer.js")).ClauseExplorer,
 }));
 
 const CorpusStudio = lazy(async () => ({
@@ -254,6 +262,61 @@ export function Shell({
                         unavailable
                       )}
                     </>
+                  }
+                />
+                <RouterRoute
+                  path="/legal-framework"
+                  element={<Navigate to="/legal-library" replace />}
+                />
+                <RouterRoute
+                  path="/legal-library/:documentId?"
+                  element={
+                    workspace ? (
+                      <LegalLibrary
+                        key={workspace.id}
+                        workspace={workspace}
+                        locale={settings.locale}
+                      />
+                    ) : (
+                      <>
+                        <h1>{name("legal")}</h1>
+                        {unavailable}
+                      </>
+                    )
+                  }
+                />
+                <RouterRoute
+                  path="/clause-explorer"
+                  element={
+                    workspace ? (
+                      <ClauseExplorer
+                        key={workspace.id}
+                        workspace={workspace}
+                        locale={settings.locale}
+                      />
+                    ) : (
+                      <>
+                        <h1>{name("clauses")}</h1>
+                        {unavailable}
+                      </>
+                    )
+                  }
+                />
+                <RouterRoute
+                  path="/clause-explorer/:documentId/versions/:sequence/:provisionId?/:revision?"
+                  element={
+                    workspace ? (
+                      <ClauseExplorer
+                        key={workspace.id}
+                        workspace={workspace}
+                        locale={settings.locale}
+                      />
+                    ) : (
+                      <>
+                        <h1>{name("clauses")}</h1>
+                        {unavailable}
+                      </>
+                    )
                   }
                 />
                 {planned.map((id) => (

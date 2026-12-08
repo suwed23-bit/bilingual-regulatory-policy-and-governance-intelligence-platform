@@ -153,3 +153,22 @@ apply before material can enter a real pilot.
 
 ## Product reprioritization — 2026-12-08
 Owner approved PolicyBridge as a bilingual legal, regulatory, research and governance workspace: legal library, clause-level relationships, cited writing, projects and committees, evidence and decisions are now the core path. Translation remains important but independent model training, corpus generator/personal-mode expansion and advanced linguistic tooling are deferred from the critical path. Retain current implementations and all rights/security/quality gates. Manual bilingual work and approved optional translation can support reports while PLE matures. First vertical slice: permitted law → reviewed clauses → internal policy links → personal project → cited report → export. No requirement to finish PLE or complex OCR/AI before this workflow. Scope is planning only, not implementation approval. Existing decisions remain historical where superseded by v2 roadmap. No migrations, acquisitions, external calls or deployment authorized.
+
+## G1/G2 restricted legal foundation
+
+The owner approved the restricted law-import and Clause Explorer slice in an
+isolated worktree based on e5052d6. Reuse the native ingestion queue and
+immutable private object store. Require a separately assigned curator, active
+workspace membership and the existing document grant. Staging is explicitly
+private. Keep legal originals out of the ordinary document/translation
+surface even when legal routes are disabled. Rights decisions are recorded
+separately from source verification and clause review. Origin URLs are
+metadata and are never fetched. The first candidate is Education Act
+24/2020, subject to exact-edition and reuse approval.
+
+Stable provision IDs have append-only revisions and typed split/merge
+lineage. Store validated spans in the extracted source and preserve a
+separate transcription correction and normalized search copy. Use the exact
+document and provision revision as the citation target. Retain historical
+citations without silently rebinding. Public publication, cross-document
+links, report export, and real acquisitions follow separate approvals.

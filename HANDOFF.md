@@ -878,3 +878,106 @@ No database migration, deployment, real corpus data, model artifact or
 browser screenshot is included in the push. Roll back the source with a
 revert. If enabled in an environment, disable the feature before schema
 rollback and back up retained corpus data.
+
+## G1/G2 restricted Legal Library and Clause Explorer — 2026-12-08
+
+The owner approved the restricted G1/G2 slice with synthetic fixtures on
+branch `policybridge-v2-g1-g2`, isolated at `/tmp/policybridge-v2-g1-g2`
+from base `e5052d68a20a5a88525a882044b476a3335d74b5`. Ran
+`git fetch origin main` and `git worktree add -b policybridge-v2-g1-g2 /tmp/policybridge-v2-g1-g2 e5052d68a20a5a88525a882044b476a3335d74b5`.
+The original working tree retains the local Personal Development Mode changes.
+
+- Added migration 007 up/down, a separate curator grant and rights audit,
+  staging-only instruments tied to immutable private originals, and reviewed
+  provision revisions with source spans, parent pointers and split/merge
+  lineage. The source text and optional correction are kept separately.
+- `apps/api/src/legal-library.ts`, `provisions.ts`, `ingestion.ts`,
+  `document-access.ts`, `documents.ts`, `translation.ts` and
+  `translation-worker.ts` route uploads through the existing worker and
+  fence the staged originals off from ordinary library and translation
+  paths. Legal reads require curator, membership, document ACL and current
+  rights. Original download requires separately recorded export permission.
+- Added `packages/contracts/src/legal.ts`, Legal Library and Clause Explorer
+  screens, route compatibility redirect, responsive styling, and the
+  disabled-by-default `PB_LEGAL_ENABLED` setting. Tests are in
+  `apps/api/src/legal-library.test.ts` and `tests/e2e/legal-library.spec.ts`
+  with navigation and configuration assertions updated. Setup and scope
+  are in README and decisions.
+
+No production migration, deployment, public publication or acquisition took
+place. The only real-source candidate remains Education Act 24/2020, pending
+exact-edition verification and explicit reuse and import authority. Roll
+back by disabling legal functionality while retaining the staging fence.
+Back up the database and private root before schema rollback. Migration 007
+down refuses to remove the fence while staged data exists. Next proposal is
+G3 manual exact-version links to internal policy, then an individual research
+project and cited report/export slice. No commit or push occurred.
+
+Verification and evidence:
+
+- Base GitHub Actions run 48081574449 completed successfully. Local
+  `npm run format:check`, `npm run lint`, `npm run typecheck`,
+  `npm run test:unit`, `npm run test:integration`, `npm run build`,
+  `npm run security:check`, and `git diff --check` passed. npm audit
+  reported zero vulnerabilities. The default integration command passed
+  seven file suites, with disposable-database cases run separately.
+  Build output measured the initial JS at 118.89 KiB gzip, with the lazy
+  legal chunks at 4.11 and 4.04 KiB gzip as reported by Vite.
+- Used disposable PostgreSQL and Keycloak. Applied migrations 001–005,
+  applied 007 up/down/up, and seeded synthetic identity. Ran
+  `node --import tsx --test --experimental-test-isolation=none apps/api/src/legal-library.test.ts apps/api/src/ingestion.test.ts`.
+  All three tests passed, covering native PDF/TXT ingestion, UTF-16
+  source spans, tenant/ACL/rights checks, immutable revisions, split/merge,
+  and revocation. Initial attempts exposed an import cycle and the
+  worker's filesystem restriction on symlinked dependencies. Extracted
+  shared document access into its own module and used a private copy of
+  the locked dependencies in the worktree. The final focused search
+  sample was 29.3 ms p95 for 20 in-process API requests against one
+  synthetic instrument. Catalog-scale load and populated restore were
+  not tested.
+- `./node_modules/.bin/playwright test -c /tmp/pb-v2-playwright.mjs shell foundation --workers=2 --output=test-results/legal-v2-shell`
+  passed all 31 tests. The local temporary config serves this worktree on
+  port 5174 and redirects Chromium's localhost:5173 connection there,
+  preserving the sign-in origin while leaving the existing workspace's
+  Vite process on 5173 alone.
+- The first legal browser run exposed an overly strict warning-text
+  selector. The rerun passed and produced 16 screenshots under
+  `test-results/legal-v2/`. Visual inspection identified the fixed
+  shortcut bar crossing the mobile source viewer. Reserved a separate
+  row for mobile legal navigation and added a heading-visibility
+  assertion. Physical-device keyboard behavior was not tested.
+- Final `./node_modules/.bin/playwright test -c /tmp/pb-v2-playwright.mjs legal-library --output=test-results/legal-v2-final`
+  passed in 49.1 seconds. The test imported a synthetic law, reviewed and
+  revised a provision, searched in Thaana, followed the older pinned
+  revision, verified the mobile heading remains above the shortcut bar,
+  and passed axe checks. The 16 final screenshots cover both legal
+  screens at 390 and 1440 pixels in English/Dhivehi and light/dark.
+  Confirmed the corrected layout in the mobile Dhivehi screenshot.
+- A final resource sample measured PostgreSQL at 7.82% CPU and
+  42.27 MiB and Keycloak at 0.23% CPU and 598.1 MiB. Both disposable
+  services were stopped and confirmed exited.
+
+### Release verification and local development — 2026-12-08
+
+The owner approved committing this G1/G2 slice, pushing it to `origin/main`,
+and starting local development. Before release, `origin/main` was fetched and
+confirmed at the exact base revision `e5052d68a20a5a88525a882044b476a3335d74b5`.
+No Personal Development Mode files from the original checkout are included.
+
+Release checks on the staged changes passed: `git diff --cached --check`,
+`npm run format:check`, `npm run lint`, `npm run typecheck`,
+`npm run test:unit`, `npm run test:integration`, `npm run build`, and
+`npm run security:check`. Integration reported 7 passing file suites and no
+skips; npm audit reported zero vulnerabilities. The first security-check
+attempt could not resolve the npm registry in the sandbox; the approved
+network retry passed. A new focused legal Playwright rerun could not start
+its configured API web server (exit code 1). The earlier successful legal
+browser run and screenshots above remain the latest passing end-to-end
+evidence.
+
+Local web development is running from this worktree at
+`http://127.0.0.1:5174`; the default port 5173 was already occupied. The API
+did not start because the current local configuration, database and/or OIDC
+services are unavailable. No environment values were recorded. Stop the web
+process with its active command session when finished. No migration or
+deployment was performed.

@@ -3,8 +3,8 @@ import { open } from "node:fs/promises";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import multipart from "@fastify/multipart";
-import type { FastifyInstance, FastifyRequest } from "fastify";
-import type { Pool } from "pg";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { Pool, PoolClient } from "pg";
 import { z } from "zod";
 import { ingestionJobSchema } from "../../../packages/contracts/src/index.js";
 import { quarantinePath, removeQuarantine } from "./ingestion-worker.js";
@@ -12,6 +12,29 @@ import { quarantinePath, removeQuarantine } from "./ingestion-worker.js";
 const maxBytes = 5 * 1024 * 1024;
 const workspaceSchema = z.object({ workspaceId: z.uuid() });
 const documentSchema = workspaceSchema.extend({ documentId: z.uuid() });
+interface LegalImport {
+  path: string;
+  allowed: (
+    db: Pool | PoolClient,
+    workspace: string,
+    user: string,
+    source: string,
+  ) => Promise<boolean>;
+  attach: (
+    db: PoolClient,
+    workspace: string,
+    user: string,
+    source: string,
+    document: string,
+  ) => Promise<void>;
+  matches: (
+    db: PoolClient,
+    workspace: string,
+    source: string,
+    document: string,
+  ) => Promise<boolean>;
+}
+const legalParams = workspaceSchema.extend({ sourceId: z.uuid() });
 const writers = `status = 'active' AND role IN ('owner', 'admin', 'editor')`;
 
 export async function registerIngestion(
@@ -22,6 +45,7 @@ export async function registerIngestion(
   origin: string,
   base: string,
   authorized: string,
+  legal?: LegalImport,
 ) {
   await app.register(multipart, {
     limits: { fileSize: maxBytes + 1, files: 1, fields: 1, parts: 2 },
@@ -35,7 +59,11 @@ export async function registerIngestion(
     return { enabled: true };
   });
 
-  app.post(base, async (request, reply) => {
+  const upload = async (
+    request: FastifyRequest,
+    reply: FastifyReply,
+    source?: string,
+  ) => {
     if (request.headers.origin !== origin)
       return reply.code(403).send({ code: "FORBIDDEN" });
     const user = await principal(request);
@@ -50,7 +78,10 @@ export async function registerIngestion(
       SELECT 1 FROM memberships WHERE workspace_id = $1 AND user_id = $2 AND ${writers}`,
       [workspaceId, user],
     );
-    if (!permission.rowCount)
+    if (
+      !permission.rowCount ||
+      (source && !(await legal!.allowed(db, workspaceId, user, source)))
+    )
       return reply.code(403).send({ code: "FORBIDDEN" });
 
     if (activeUploads >= 4)
@@ -126,7 +157,10 @@ export async function registerIngestion(
           SELECT 1 FROM memberships WHERE workspace_id = $1 AND user_id = $2 AND ${writers}`,
           [workspaceId, user],
         );
-        if (!active.rowCount) {
+        if (
+          !active.rowCount ||
+          (source && !(await legal!.allowed(client, workspaceId, user, source)))
+        ) {
           await client.query("ROLLBACK");
           return reply.code(403).send({ code: "FORBIDDEN" });
         }
@@ -138,9 +172,11 @@ export async function registerIngestion(
           media: string;
           title_en: string;
           allowed: boolean;
+          legal_only: boolean;
         }>(
           `
           SELECT j.document_id, j.sha256, j.media, d.title_en,
+          COALESCE((to_jsonb(d)->>'legal_only')::boolean, false) AS legal_only,
           EXISTS (SELECT 1 FROM document_acl a WHERE a.workspace_id = j.workspace_id
             AND a.document_id = j.document_id AND a.user_id = j.uploader_id) AS allowed
           FROM ingestion_jobs j
@@ -149,8 +185,17 @@ export async function registerIngestion(
           [workspaceId, user, key.data],
         );
         if (prior) {
+          const scopeMatches =
+            prior.legal_only === Boolean(source) &&
+            (!source ||
+              (await legal!.matches(
+                client,
+                workspaceId,
+                source,
+                prior.document_id,
+              )));
           await client.query("ROLLBACK");
-          if (!prior.allowed)
+          if (!prior.allowed || !scopeMatches)
             return reply.code(404).send({ code: "NOT_FOUND" });
           if (
             prior.sha256 !== digest ||
@@ -190,6 +235,7 @@ export async function registerIngestion(
           VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
           [workspaceId, id, user, key.data, objectKey, digest, size, media],
         );
+        if (source) await legal!.attach(client, workspaceId, user, source, id);
         // A disconnected COMMIT can have succeeded. Retain the file for recovery.
         keep = true;
         await client.query("COMMIT");
@@ -204,7 +250,14 @@ export async function registerIngestion(
       activeUploads--;
       if (created && !keep) await removeQuarantine(path);
     }
-  });
+  };
+  app.post(base, (request, reply) => upload(request, reply));
+  if (legal)
+    app.post(legal.path, (request, reply) => {
+      const result = legalParams.safeParse(request.params);
+      if (!result.success) return reply.code(404).send({ code: "NOT_FOUND" });
+      return upload(request, reply, result.data.sourceId);
+    });
 
   app.get(`${base}/:documentId/ingestion`, async (request, reply) => {
     const user = await principal(request);
