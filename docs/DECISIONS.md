@@ -150,3 +150,6 @@ copies remain subject to the owner's retention and audience controls.
 Use the original-contribution template for human collection and the synthetic
 CSV for local testing. Rights clearance and independent bilingual review still
 apply before material can enter a real pilot.
+
+## Product reprioritization — 2026-12-08
+Owner approved PolicyBridge as a bilingual legal, regulatory, research and governance workspace: legal library, clause-level relationships, cited writing, projects and committees, evidence and decisions are now the core path. Translation remains important but independent model training, corpus generator/personal-mode expansion and advanced linguistic tooling are deferred from the critical path. Retain current implementations and all rights/security/quality gates. Manual bilingual work and approved optional translation can support reports while PLE matures. First vertical slice: permitted law → reviewed clauses → internal policy links → personal project → cited report → export. No requirement to finish PLE or complex OCR/AI before this workflow. Scope is planning only, not implementation approval. Existing decisions remain historical where superseded by v2 roadmap. No migrations, acquisitions, external calls or deployment authorized.
