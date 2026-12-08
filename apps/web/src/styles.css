@@ -499,3 +499,92 @@ button:disabled {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.corpus-studio {
+  max-inline-size: 68rem;
+}
+.corpus-counts,
+.corpus-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-block: 1rem;
+}
+.corpus-counts span {
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  background: var(--elevated);
+}
+.corpus-studio [aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.corpus-block,
+.corpus-list li {
+  background: var(--elevated);
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  margin-block: 0.75rem;
+}
+.corpus-block fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+}
+.corpus-block legend {
+  font-weight: 650;
+  margin-block-end: 0.3rem;
+}
+.corpus-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.2rem 1rem;
+}
+.corpus-block input:not([type="checkbox"]),
+.corpus-block textarea {
+  inline-size: 100%;
+  min-block-size: 44px;
+  min-inline-size: 0;
+  padding: 0.45rem 0.6rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 0.35rem;
+  font: inherit;
+}
+.corpus-block textarea {
+  min-block-size: 5.5rem;
+  resize: vertical;
+}
+.corpus-block input[type="checkbox"] {
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+}
+.corpus-list {
+  list-style: none;
+  padding: 0;
+}
+.corpus-list li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  overflow-wrap: anywhere;
+}
+.corpus-list li p {
+  margin: 0;
+  min-inline-size: 0;
+}
+.corpus-list li a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+}
+@media (max-width: 767px) {
+  .corpus-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

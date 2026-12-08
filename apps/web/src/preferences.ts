@@ -9,6 +9,7 @@ export const shortcut = z.enum([
   "more",
   "settings",
   "account",
+  "corpus",
 ]);
 export const preferences = preferencesSchema.extend({
   version: z.literal(1),

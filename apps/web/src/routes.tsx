@@ -38,6 +38,7 @@ export const routes = {
     ChartNoAxesCombined,
   ],
   compliance: ["/compliance", "Compliance", "އަމަލުކުރުން", ListChecks],
+  corpus: ["/corpus", "Corpus Studio", "ކޯޕަސް ސްޓޫޑިއޯ", BookOpen],
   terms: ["/terminology", "Terminology", "އިސްތިލާހުތައް", BookOpen],
   policy: ["/policy-builder", "Policy Builder", "ސިޔާސަތު ލިޔުން", PenLine],
   history: ["/history", "History", "ތާރީޚު", History],
@@ -61,6 +62,6 @@ export const planned = [
 export const groups: Route[][] = [
   ["home", "assistant", "translator", "library"],
   ["graph", "legal", "clauses", "conflicts", "impact"],
-  ["compliance", "terms", "policy", "history"],
+  ["compliance", "corpus", "terms", "policy", "history"],
   ["settings", "account"],
 ];

@@ -178,3 +178,63 @@ bilingual scoring against rights-cleared human references is a separate
 acceptance step. Disable generation and review routes by unsetting
 `PB_TRANSLATION_EVALUATION` and restarting. The down migration deletes draft
 history and job metadata. Back up retained drafts before rollback.
+
+## Local Corpus Studio
+
+Corpus Studio is opt-in and requires the identity database. With disposable
+local identity already configured, apply `infra/db/migrations/005_corpus.up.sql`
+and then `infra/db/seed-corpus.sql` to assign synthetic test roles. The seed
+adds the South fixture account to the North test workspace as a reviewer,
+rights approver and evaluator. Use a separate disposable database from
+identity-only tests that assume those accounts have disjoint memberships.
+
+```sh
+export PB_CORPUS_ENABLED=true
+npm run dev:api
+```
+
+Open `/corpus` after signing in and selecting a workspace. A workspace role
+alone grants no corpus access. A trusted database operator assigns explicit
+`corpus_members` roles to existing workspace members. Evaluator privileges
+exclude contributors, corpus admins and previous authors of non-reference
+entries in that corpus.
+Contributors and corpus admins can register sources and enter drafts.
+Evaluator-only users can enter restricted references. Reviewers approve or
+reject submitted revisions from other contributors. A separate rights role
+records source decisions. Evaluators can freeze or download snapshots, and
+only an evaluator with reviewer rights can approve a held-out reference
+from another evaluator.
+
+Imports accept up to 50 pasted CSV or JSONL records with `en,dv,anchor,domain`.
+Preview validation checks shape, exact duplicates, scripts, numeric markers
+and obvious personal-data patterns. Near-duplicate detection and family
+isolation run in the final corpus pipeline. Source and pair consent fields
+are evidence references. Keep private workspace documents out of corpus
+sources. Machine drafts remain identifiable and synthetic entries are
+excluded from snapshots.
+
+Use a normal repository-root API start with `python3` available for
+snapshot creation. The bounded child runs the existing `corpus.py` outside
+the repository and removes its temporary directory after the run. A
+snapshot requires approved commercial training/evaluation rights,
+reviewed human-origin content, separate training and validation groups,
+20 legal benchmark pairs, and a separate general reference set. The
+download is a JSON bundle with exact text contents under `artifacts`.
+Write those strings as UTF-8 files, preserving newlines, into an approved
+private evaluation directory. `registry.json` and its SHA-256 match the
+manifest. The full bundle contains held-out text. Keep it restricted to
+evaluators and a separately approved pilot operator. Revoking any source
+invalidates retained snapshots for that workspace and stops future
+downloads. A copy already downloaded must be withdrawn under the
+owner's retention and audience controls.
+
+Disable Corpus Studio by unsetting `PB_CORPUS_ENABLED` and restarting the
+API. Back up the relevant corpus rows and snapshot manifests before schema
+rollback. Verify restore in a disposable test database before relying on
+a backup. `005_corpus.down.sql` deletes the corpus records, role grants,
+revisions and snapshots. Identity, tenant documents and translation tables
+are outside that migration.
+
+See [the original contribution template](docs/DLCP_CONTRIBUTION_TEMPLATE.md)
+for the first human collection. Apply the existing rights approval gate
+before acquiring third-party texts or starting real training.

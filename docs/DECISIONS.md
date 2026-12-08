@@ -132,3 +132,21 @@ loading. Treat the conversion as a candidate linked to the upstream
 parent, with no model approval or training authorization implied.
 Defer the Corpus Studio until a source clears and governed review is
 ready. Preserve the CLI as the first acquisition workflow.
+
+## Corpus Studio and original contributions — 2026-12-08
+
+The owner approved implementing the opt-in Corpus Studio and the original
+contribution template before source acquisition. This supersedes the earlier
+Corpus Studio deferral. The offline corpus CLI remains the export pipeline.
+
+Require explicit corpus roles within a workspace. Keep source rights decisions
+separate from bilingual review. Restrict held-out content and frozen exports to
+eligible evaluators. Exclude contributors, corpus admins, and prior authors of
+non-reference entries in that corpus from evaluator access. Preserve the exact
+CLI export artifacts and registry in each frozen snapshot. Source revocation
+invalidates retained snapshots and stops future downloads. Previously downloaded
+copies remain subject to the owner's retention and audience controls.
+
+Use the original-contribution template for human collection and the synthetic
+CSV for local testing. Rights clearance and independent bilingual review still
+apply before material can enter a real pilot.

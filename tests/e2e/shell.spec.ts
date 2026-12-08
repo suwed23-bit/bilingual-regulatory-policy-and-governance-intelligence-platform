@@ -18,6 +18,7 @@ test("desktop navigation, deep links, collapse and planned modules", async ({
     ["Conflicts & Gaps", "/conflicts-gaps"],
     ["Impact Analysis", "/impact-analysis"],
     ["Compliance", "/compliance"],
+    ["Corpus Studio", "/corpus"],
     ["Terminology", "/terminology"],
     ["Policy Builder", "/policy-builder"],
     ["History", "/history"],
@@ -62,7 +63,7 @@ test("mobile keyboard drawer and configurable shortcuts", async ({ page }) => {
   await more.focus();
   await more.press("Enter");
   const drawer = page.getByRole("dialog");
-  await expect(drawer.getByRole("link")).toHaveCount(15);
+  await expect(drawer.getByRole("link")).toHaveCount(16);
   await page.keyboard.press("Escape");
   await expect(drawer).toBeHidden();
   await expect(more).toBeFocused();

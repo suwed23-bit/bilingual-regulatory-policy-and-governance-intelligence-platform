@@ -1,3 +1,4 @@
+import { registerCorpus } from "./corpus.js";
 import { registerTranslation } from "./translation.js";
 import { localTranslator } from "./translation-provider.js";
 import { startTranslationWorker } from "./translation-worker.js";
@@ -72,6 +73,9 @@ export async function registerIdentity(
     );
     return result.rows[0]?.user_id;
   }
+
+  if (process.env.PB_CORPUS_ENABLED === "true")
+    registerCorpus(app, db, principal, origin.origin);
 
   if (documentRoot) {
     registerDocuments(

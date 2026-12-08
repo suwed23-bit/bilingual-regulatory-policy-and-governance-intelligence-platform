@@ -725,3 +725,156 @@ Release checks passed. Ran `python3 -B language-engine/corpus.py validate --regi
 remain outstanding as documented above.
 The first staged whitespace check flagged Mail draft hard-break spaces.
 Changed the sign-offs to paragraph breaks before the final staged check.
+
+## Corpus Studio implementation paused — 2026-12-07
+
+The owner replied “yes” to the Corpus Studio and original-contribution
+template proposal, then asked to pause. Started from clean `main` at
+`da05a53` and fast-forwarded to `830fffaee62a2fda26c3c287ed8ac525c83b0acc`.
+Base CI run 47872915709 passed. Changes remain local and uncommitted.
+
+Implemented opt-in `PB_CORPUS_ENABLED` routes, workspace-scoped corpus
+roles, the source register and rights decisions, bilingual pair and term
+drafts with revisions, review queue, bounded import preview, and
+evaluator-only snapshots with revocation and audit. The frozen snapshot
+uses the existing offline corpus CLI and preserves exact export artifact
+bytes including registry. Added a dedicated `/corpus` route with
+responsive English/Dhivehi layout, the original contribution template
+and synthetic CSV sample. No real sources were acquired or reviewed.
+No external contact, model acquisition, training or deployment.
+
+Changed `.env.example`, `README.md`, API identity and new
+`apps/api/src/corpus*.ts`, web shell/preferences/routes/styles and
+`apps/web/src/corpus.tsx`, shared contracts, migration
+`infra/db/migrations/005_corpus.{up,down}.sql`, disposable
+`infra/db/seed-corpus.sql`, contribution template and CSV, and the
+Corpus Studio, navigation and security tests.
+
+Decisions to retain in review are explicit corpus roles independent of
+workspace roles, evaluator-only held-out content, distinct rights and
+bilingual review actions, and evaluator-only frozen export. Disable the
+feature and restart to roll back runtime behavior. Back up any retained
+corpus records and snapshots before the 005 down migration. Applying 005
+up, down and up passed on disposable PostgreSQL, followed by the
+synthetic corpus seed. No retained environment was migrated.
+
+Verification before pause:
+
+- `npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run build && git diff --check`
+  passed before the final historical-author evaluator restriction.
+  `npm run security:check` passed with zero reported npm vulnerabilities.
+  `python3 -B -m unittest discover -s language-engine/tests` passed 19 tests.
+- With disposable database URLs, `node --import tsx --test --experimental-test-isolation=none apps/api/src/corpus.test.ts`
+  passed three tests, including real CLI snapshot reproducibility, role
+  gates and snapshot revocation. Rerun after the last SQL restriction.
+- `npm run test:e2e -- corpus shell foundation --workers=2 --max-failures=3 --output=test-results/corpus-studio`
+  passed 31 shell and foundation cases and exposed a Corpus Studio stale
+  list race after saving. Cleared stale entries and refetched when writes
+  succeed. The focused command
+  `npm run test:e2e -- corpus --output=test-results/corpus-studio-final`
+  had started in the fresh disposable setup. Its exit status and
+  screenshots were unverified when the owner asked to pause.
+- Disposable Docker project `policybridge-corpus-test` was left for the
+  pending browser run. Check its state and stop the test services after
+  verification. A local sample measured 42.77 MiB / 0.01% CPU for
+  PostgreSQL and 677.2 MiB / 1.67% CPU for Keycloak.
+
+On resumption, verify the focused browser result, capture and inspect
+actual Corpus Studio screenshots in both themes and directions, rerun
+the checks against the final implementation, update
+`docs/DECISIONS.md`, and stop the disposable services. Do not commit or
+push without the normal separate approval.
+
+Pause check: the already-running focused browser test completed with one
+pass (45.1 s test, 49.0 s run), including eight screenshot assertions.
+Artifacts are in `test-results/corpus-studio-final/`. Visual inspection,
+the final checks after the last SQL restriction, and test service cleanup
+remain pending.
+
+## Corpus Studio verification resumed — 2026-12-08
+
+The owner replied “resume” to verification, screenshot review, decision
+records, and disposable service cleanup. Branch `main` and local
+`origin/main` both pointed to
+`830fffaee62a2fda26c3c287ed8ac525c83b0acc`. The implementation files
+listed in the pause entry remain local. This session changed only
+`HANDOFF.md` and `docs/DECISIONS.md` among source files.
+
+- `npm run format:check`, `npm run lint`, `npm run typecheck`,
+  `npm run test:unit`, `npm run build`, `npm run security:check`, and
+  `git diff --check` passed. npm audit reported zero vulnerabilities.
+  `python3 -B -m unittest discover -s language-engine/tests` passed 19 tests.
+  `npm run test:integration` exited successfully in the default environment.
+  Database-backed verification used the focused command below.
+- `node --import tsx --test --experimental-test-isolation=none apps/api/src/corpus.test.ts`
+  initially passed two tests and failed the term count because the prior
+  disposable database already held a term. Created a fresh synthetic database
+  in the disposable project, applied 001 and 005, and loaded the identity and
+  corpus seeds. All three tests then passed, covering tenant and role gates,
+  bounded import preview, real CLI export reproducibility, and revocation.
+- `npm run test:e2e -- corpus shell foundation --workers=2 --output=test-results/corpus-studio-resumed`
+  initially stopped because port 5173 was in use. Retried with
+  `PB_E2E_REUSE_WEB=true` after detecting Vite. All 32 cases failed at
+  Chromium startup because host shared libraries are missing, starting with
+  `libatk-1.0.so.0`. No new screenshots or accessibility results were
+  generated. A new browser run requires a host with Playwright's Chromium
+  dependencies.
+- Visually reviewed the eight screenshots from the pre-pause focused pass
+  in `test-results/corpus-studio-final/`. The bilingual editor uses two
+  columns on desktop and one on mobile, with RTL layout in Dhivehi. Long
+  anchors squeeze status text on mobile. In the full-page Dhivehi captures,
+  the fixed mobile navigation overlays the selected-entry heading. Record
+  these for follow-up visual verification.
+- A disposable resource sample measured PostgreSQL at 8.65% CPU and
+  36.22 MiB, and Keycloak at 0.28% CPU and 533.6 MiB. Both services were
+  stopped and Docker confirmed both had exited. The synthetic database and
+  volumes remain available for verification.
+
+No retained environment was migrated. Runtime rollback remains disabling
+`PB_CORPUS_ENABLED` and restarting. Back up retained corpus data before the
+005 down migration. The next proposed task is to enable Chromium on an
+approved test host and rerun browser verification before requesting a
+release. No commit or push occurred.
+
+## Corpus Studio browser verification complete — 2026-12-08
+
+The owner replied “yes” to installing Chromium's system dependencies in
+this Codespace and rerunning browser verification. Branch `main` remained
+at `830fffaee62a2fda26c3c287ed8ac525c83b0acc`. Only this handoff changed
+in the working tree during this verification.
+
+- `npx playwright install-deps chromium` completed successfully. Used the
+  already installed Playwright Chromium build. The dependency installation
+  changed the Codespace OS, with no application or lockfile changes.
+- Started the disposable PostgreSQL and Keycloak containers, applied 001
+  and 005 in a fresh synthetic test database, and loaded the identity and
+  corpus seeds. Reused the local Vite server for the test run.
+- `PB_E2E_REUSE_WEB=true npm run test:e2e -- corpus shell foundation --workers=2 --output=test-results/corpus-studio-verified`
+  passed all 32 tests in 2.2 minutes. The Corpus Studio test covered draft
+  creation, editing, independent review, workspace isolation, horizontal
+  overflow checks and axe scans at 390 and 1440 pixels in English and
+  Dhivehi and both themes. Eight new Corpus Studio screenshots are in
+  `test-results/corpus-studio-verified/`. The mobile wrapping and the
+  fixed navigation overlay in the full-page Dhivehi capture remain
+  documented as visual findings.
+- The closing resource sample measured PostgreSQL at 8.72% CPU and
+  42.88 MiB, and Keycloak at 0.30% CPU and 580.2 MiB. Both disposable
+  containers were stopped and confirmed exited. Their synthetic volumes
+  remain in place. No retained environment was migrated.
+
+Runtime rollback remains disabling `PB_CORPUS_ENABLED` and restarting.
+Back up retained corpus data before using the 005 down migration. The
+implementation is local and uncommitted. The next proposed task is a
+separately approved mobile layout follow-up before release review.
+
+## Corpus Studio release record — 2026-12-08
+
+The owner replied “yes” to one commit and a direct push to `origin/main`
+from `830fffaee62a2fda26c3c287ed8ac525c83b0acc`. The release includes
+the opt-in Corpus Studio application, contracts, migration 005, tests,
+synthetic seed and contribution template, and documentation. The
+verification and mobile layout findings above apply to this release.
+No database migration, deployment, real corpus data, model artifact or
+browser screenshot is included in the push. Roll back the source with a
+revert. If enabled in an environment, disable the feature before schema
+rollback and back up retained corpus data.

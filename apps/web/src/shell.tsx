@@ -22,6 +22,10 @@ const Translator = lazy(async () => ({
   default: (await import("./translator.js")).Translator,
 }));
 
+const CorpusStudio = lazy(async () => ({
+  default: (await import("./corpus.js")).CorpusStudio,
+}));
+
 export function Shell({
   settings,
   update,
@@ -204,6 +208,23 @@ export function Shell({
                     ) : (
                       <>
                         <h1>{name("translator")}</h1>
+                        {unavailable}
+                      </>
+                    )
+                  }
+                />
+                <RouterRoute
+                  path="/corpus"
+                  element={
+                    workspace ? (
+                      <CorpusStudio
+                        key={workspace.id}
+                        workspace={workspace}
+                        locale={settings.locale}
+                      />
+                    ) : (
+                      <>
+                        <h1>{name("corpus")}</h1>
                         {unavailable}
                       </>
                     )
