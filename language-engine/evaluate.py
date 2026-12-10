@@ -159,7 +159,7 @@ def evaluate_candidate(args):
     checkpoint = private_path(args.checkpoint)
     state = strict_json((checkpoint / "run.json").read_text(encoding="utf-8"))
     if state.get("mode") != "real-data-pilot":
-        raise ValueError("Synthetic checkpoints are ineligible for comparative evaluation")
+        raise ValueError("Only formal pilot checkpoints are eligible for comparative evaluation")
     identity = state["identity"]
     config = Config(**identity["config"]).validate()
     _, corpus_sha = preflight(args.corpus, args.registry, config)

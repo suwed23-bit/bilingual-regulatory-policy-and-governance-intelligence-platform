@@ -426,3 +426,138 @@ test(
     }
   },
 );
+
+test(
+  "a personal owner can prepare a development dataset without gaining formal or cross-workspace access",
+  { skip: !(urls.admin && urls.app) && "requires disposable Corpus Studio DB" },
+  async (t) => {
+    const admin = new Pool({ connectionString: urls.admin });
+    const db = new Pool({ connectionString: urls.app });
+    const app = createApp();
+    t.after(async () => {
+      await app.close();
+      await Promise.all([admin.end(), db.end()]);
+    });
+    const personal = randomUUID();
+    await admin.query(
+      "INSERT INTO workspaces (id,name) VALUES ($1,'Synthetic personal test')",
+      [personal],
+    );
+    await admin.query(
+      "INSERT INTO memberships (workspace_id,user_id,role,status) VALUES ($1,$2,'owner','active'),($1,$3,'owner','active')",
+      [personal, north, south],
+    );
+    await admin.query(
+      "UPDATE workspaces SET corpus_personal_owner_id=$2 WHERE id=$1",
+      [personal, north],
+    );
+    await admin.query(
+      "INSERT INTO corpus_members (workspace_id,user_id,role) VALUES ($1,$2,'evaluator')",
+      [personal, south],
+    );
+    registerCorpus(
+      app,
+      db,
+      async (request) =>
+        String(request.headers["test-user"] ?? "") || undefined,
+      origin,
+    );
+    const endpoint = `/api/v1/workspaces/${personal}/corpus`;
+    const send = (
+      method: "GET" | "POST" | "PATCH",
+      suffix: string,
+      payload?: object,
+      user = north,
+    ) =>
+      app.inject({
+        method,
+        url: endpoint + suffix,
+        headers: { "test-user": user, origin },
+        payload,
+      });
+    assert.equal((await send("GET", "")).json().mode, "personal");
+    assert.equal((await send("GET", "", undefined, south)).statusCode, 404);
+    const families = buildFreezeRows().slice(0, 2);
+    const trainingPermissions = { ...permissions, commercial: false };
+    const ids: string[] = [];
+    for (const fixture of families) {
+      const registered = await send("POST", "/sources", fixture.metadata);
+      assert.equal(registered.statusCode, 200, registered.body);
+      const sourceId = registered.json().id;
+      ids.push(sourceId);
+      const draft = {
+        sourceId,
+        kind: "pair",
+        origin: "human",
+        reference: false,
+        content: fixture.content,
+      };
+      assert.equal(
+        (await send("POST", "/entries", { ...draft, reference: true }))
+          .statusCode,
+        403,
+      );
+      const saved = await send("POST", "/entries", draft);
+      assert.equal(saved.statusCode, 200, saved.body);
+      const review = `/entries/${saved.json().id}/review`;
+      const decision = { revision: 1, reason: "Synthetic owner check only" };
+      assert.equal(
+        (await send("POST", review, { ...decision, action: "approve" }))
+          .statusCode,
+        404,
+      );
+      assert.equal(
+        (await send("POST", review, { ...decision, action: "owner-check" }))
+          .statusCode,
+        200,
+      );
+    }
+    assert.equal((await send("POST", "/snapshots", {})).statusCode, 422);
+    for (const id of ids) {
+      const result = await send("POST", `/sources/${id}/rights`, {
+        revision: 0,
+        status: "approved",
+        evidence: "Synthetic personal permission",
+        permissions: trainingPermissions,
+      });
+      assert.equal(result.statusCode, 200, result.body);
+    }
+    const entries = (await send("GET", "/entries")).json().entries;
+    assert.ok(
+      entries.every(
+        (row: ExportRow) =>
+          row.status === "owner-checked" && row.reviewer_id === null,
+      ),
+    );
+    const snapshot = await send("POST", "/snapshots", {});
+    assert.equal(snapshot.statusCode, 200, snapshot.body);
+    const download = `/snapshots/${snapshot.json().id}`;
+    assert.equal(
+      (await send("GET", download, undefined, south)).statusCode,
+      404,
+    );
+    const bundle = (await send("GET", download)).json();
+    assert.equal(bundle.mode, "personal-experiment");
+    assert.equal(
+      JSON.parse(bundle.artifacts["manifest.json"]).mode,
+      "personal-experiment",
+    );
+    assert.equal(bundle.artifacts["benchmark.json"], undefined);
+    assert.equal(
+      JSON.parse(bundle.artifacts["train.jsonl"]).quality,
+      "owner-checked",
+    );
+    assert.equal(
+      (
+        await send("POST", `/sources/${ids[0]}/rights`, {
+          revision: 1,
+          status: "revoked",
+          evidence: "Synthetic revocation",
+          permissions: trainingPermissions,
+        })
+      ).statusCode,
+      200,
+    );
+    assert.equal((await send("GET", download)).statusCode, 404);
+  },
+);

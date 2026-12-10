@@ -114,10 +114,10 @@ def numeric_tokens(value):
 
 
 KEYS = ("source_id", "document_id", "version", "family", "anchor", "en", "dv")
-QUALITIES = ("human-reviewed", "human-reference", "synthetic", "machine")
+QUALITIES = ("human-reviewed", "human-reference", "synthetic", "machine", "owner-checked")
 
 
-def disposition(row, sources, purpose, commercial):
+def disposition(row, sources, purpose, commercial, personal=False):
     if row is None:
         return "invalid_json_or_utf8"
     if not all(text(row.get(key)) for key in KEYS):
@@ -152,7 +152,7 @@ def disposition(row, sources, purpose, commercial):
         row["quality"] != "human-reference" or not text(row.get("reviewer")) or row.get("reference_approved") is not True
     ):
         return "reference_not_approved"
-    if purpose == "training" and row["quality"] != "human-reviewed":
+    if purpose == "training" and row["quality"] != ("owner-checked" if personal else "human-reviewed"):
         return "training_review_required"
     return None
 
@@ -270,12 +270,16 @@ def bounded_rows(path, max_records):
     return rows
 
 
-def prepare(rows, sources, seed, research_evaluation=False):
+def prepare(rows, sources, seed, research_evaluation=False, personal=False):
     eligible, rejected = [], []
     for line, row in rows:
         quality = row.get("quality") if row else None
         purpose = "evaluation" if quality == "human-reference" else "training"
-        reason = disposition(row, sources, purpose, not (purpose == "evaluation" and research_evaluation))
+        if personal and quality != "owner-checked":
+            reason = "personal_owner_check_required"
+        else:
+            commercial = not personal and not (purpose == "evaluation" and research_evaluation)
+            reason = disposition(row, sources, purpose, commercial, personal=personal)
         if reason:
             rejected.append({"line": line, "reason": reason})
         else:
@@ -320,7 +324,9 @@ def prepare(rows, sources, seed, research_evaluation=False):
         family = root(row["family"])
         split = groups[family]
         pair_id = digest(canonical([row[key] for key in KEYS[:5]]))
-        if any(len(mappings[(lang, fold(row[lang]))]) > 1 for lang in ("en", "dv")):
+        if personal and split == "validation" and not sources[row["source_id"]]["permissions"]["evaluation"]:
+            reason = "rights_not_granted"
+        elif any(len(mappings[(lang, fold(row[lang]))]) > 1 for lang in ("en", "dv")):
             reason = "conflicting_alignment"
         elif split == "test" and row["quality"] != "human-reference":
             reason = "held_out_family"
@@ -384,6 +390,7 @@ def main():
                        help="Accept research-only rights for held-out evaluation references")
     build.add_argument("--max-records", type=int, default=10_000)
     build.add_argument("--freeze", action="store_true")
+    build.add_argument("--personal-experiment", action="store_true")
     args = parser.parse_args()
     try:
         sources = registry(args.registry)
@@ -420,11 +427,13 @@ def main():
             print(canonical(report))
             return 0
         rows = bounded_rows(args.input, args.max_records)
-        pairs, rejected = prepare(rows, sources, args.seed, args.research_evaluation)
+        if args.personal_experiment and (args.freeze or args.research_evaluation):
+            raise ValueError("Personal experiments do not produce formal benchmarks")
+        pairs, rejected = prepare(rows, sources, args.seed, args.research_evaluation, args.personal_experiment)
         benchmark = freeze(pairs) if args.freeze else None
         artifacts = {
             split + ".jsonl": "".join(canonical(row) + "\n" for row in pairs if row["split"] == split)
-            for split in ("train", "validation", "test")
+            for split in (("train", "validation") if args.personal_experiment else ("train", "validation", "test"))
         }
         artifacts["quarantine.jsonl"] = "".join(canonical(item) + "\n" for item in rejected)
         if benchmark is not None:
@@ -439,6 +448,10 @@ def main():
             "quarantine": dict(Counter(item["reason"] for item in rejected)),
             "artifacts": {name: digest(value) for name, value in artifacts.items()},
         }
+        if args.personal_experiment:
+            manifest["mode"] = "personal-experiment"
+            if set(manifest["splits"]) != {"train", "validation"}:
+                raise ValueError("Personal experiments require separate training and validation families")
         args.output.mkdir(mode=0o700, parents=True, exist_ok=False)
         for name, value in artifacts.items():
             (args.output / name).write_text(value, encoding="utf-8")

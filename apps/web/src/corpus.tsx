@@ -59,6 +59,7 @@ function readContent(form: FormData): Content {
 
 const statusLabel = (status: string, t: Labels) =>
   ({
+    "owner-checked": t("Owner-checked", "މިލްކުވެރިޔާ ބަލާފައި"),
     draft: t("Draft", "ޑްރާފްޓް"),
     submitted: t("Submitted", "ހުށަހަޅާފައި"),
     reviewed: t("Reviewed", "ބަލާފައި"),
@@ -71,6 +72,11 @@ const statusLabel = (status: string, t: Labels) =>
 
 function problem(code: string, t: Labels) {
   switch (code) {
+    case "CORPUS_EXPERIMENT_REQUIREMENTS":
+      return t(
+        "Prepare owner-checked human pairs from separate training and validation families with documented training rights.",
+        "ތަޖުރިބާއަށް ހުއްދަލިބިފައިވާ ދެބަސް ޖޯޑު ބޭނުންވޭ.",
+      );
     case "CORPUS_FREEZE_REQUIREMENTS":
       return t(
         "A freeze requires reviewed, rights-cleared training and validation families, at least 20 legal reference pairs, and a separate general reference set.",
@@ -289,6 +295,10 @@ export function CorpusStudio({
         )}
       </>
     );
+  const personal = overview.mode === "personal";
+  const statuses = personal
+    ? (["draft", "owner-checked"] as const)
+    : (["draft", "submitted", "reviewed", "rejected"] as const);
   const edit = overview.roles.some(
     (role) => role === "admin" || role === "contributor",
   );
@@ -309,16 +319,24 @@ export function CorpusStudio({
     review: t("Review queue", "ބަލާ ގޮތް"),
     terms: t("Dictionary", "ރަދީފު"),
     import: t("Import", "އިމްޕޯޓް"),
-    snapshots: t("Snapshots", "ސްނެޕްޝޮޓް"),
+    snapshots: personal
+      ? t("Experiment datasets", "ތަޖުރިބާގެ ޑޭޓާ")
+      : t("Snapshots", "ސްނެޕްޝޮޓް"),
   };
   return (
     <div className="corpus-studio">
       <h1>{title}</h1>
+      {personal && <h2>{t("Personal Development Mode", "އަމިއްލަ ތަރައްޤީ މޯޑު")}</h2>}
       <p className="muted">
-        {t(
-          "Contribute original or authorized bilingual material for independent review.",
-          "ހުއްދަލިބިފައިވާ ދެބަހުގެ ލިޔުން ބަލައިލުމަށް ހުށަހަޅާ.",
-        )}
+        {personal
+          ? t(
+              "Check your own drafts and prepare rights-cleared datasets for personal experiments.",
+              "އަމިއްލަ ޑްރާފްޓުތައް ބަލާ ތަޖުރިބާއަށް ޑޭޓާ ތައްޔާރުކުރޭ.",
+            )
+          : t(
+              "Contribute original or authorized bilingual material for independent review.",
+              "ހުއްދަލިބިފައިވާ ދެބަހުގެ ލިޔުން ބަލައިލުމަށް ހުށަހަޅާ.",
+            )}
       </p>
       <div className="corpus-counts">
         <span>
@@ -334,17 +352,16 @@ export function CorpusStudio({
             }
           </bdi>
         </span>
-        {(["draft", "submitted", "reviewed", "rejected"] as const).map(
-          (status) => (
-            <span key={status}>
-              {statusLabel(status, t)} <bdi>{overview.counts[status] ?? 0}</bdi>
-            </span>
-          ),
-        )}
+        {statuses.map((status) => (
+          <span key={status}>
+            {statusLabel(status, t)} <bdi>{overview.counts[status] ?? 0}</bdi>
+          </span>
+        ))}
       </div>
       <nav className="corpus-actions" aria-label={title}>
         {tabs
-          .filter((value) => value !== "snapshots" || evaluator)
+          .filter((value) => value !== "snapshots" || evaluator || personal)
+          .filter((value) => value !== "review" || !personal)
           .filter((value) => value !== "import" || edit || evaluator)
           .map((value) => (
             <button
@@ -381,7 +398,7 @@ export function CorpusStudio({
                   version={source.rights_revision}
                 />
                 {canRights &&
-                  source.creator_id !== overview.user &&
+                  (personal || source.creator_id !== overview.user) &&
                   source.rights_status !== "revoked" && (
                     <button
                       className="workspace-action"
@@ -425,13 +442,11 @@ export function CorpusStudio({
               }}
             >
               <option value="">{t("All statuses", "ހުރިހާ ޙާލަތް")}</option>
-              {(["draft", "submitted", "reviewed", "rejected"] as const).map(
-                (status) => (
-                  <option key={status} value={status}>
-                    {statusLabel(status, t)}
-                  </option>
-                ),
-              )}
+              {statuses.map((status) => (
+                <option key={status} value={status}>
+                  {statusLabel(status, t)}
+                </option>
+              ))}
             </select>
           </label>
           <ul className="corpus-list">
@@ -439,11 +454,11 @@ export function CorpusStudio({
               <li key={entry.id}>
                 <button
                   type="button"
-                  className="workspace-action"
+                  className="workspace-action corpus-entry-button"
                   onClick={() => setEditing(entry)}
                 >
-                  <bdi>{entry.content.anchor}</bdi> ·{" "}
-                  {statusLabel(entry.status, t)}
+                  <bdi>{entry.content.anchor}</bdi>
+                  <span>{statusLabel(entry.status, t)}</span>
                 </button>
                 <p>
                   <bdi>{entry.content.en}</bdi> ·{" "}
@@ -493,7 +508,11 @@ export function CorpusStudio({
                 entry={editing}
                 disabled={
                   !mayEdit ||
-                  !["draft", "rejected"].includes(editing.status) ||
+                  ![
+                    "draft",
+                    "rejected",
+                    ...(personal ? ["owner-checked"] : []),
+                  ].includes(editing.status) ||
                   pending
                 }
                 evaluator={evaluator}
@@ -531,11 +550,15 @@ export function CorpusStudio({
                   }}
                 >
                   <label>
-                    {t("Review action", "ބަލާ އަމަލު")}
+                    {personal
+                      ? t("Owner check", "އަމިއްލަ ބެލުން")
+                      : t("Review action", "ބަލާ އަމަލު")}
                     <select name="action">
                       {editing.status === "draft" ? (
-                        <option value="submit">
-                          {t("Submit for review", "ބަލާލުމަށް ހުށަހަޅާ")}
+                        <option value={personal ? "owner-check" : "submit"}>
+                          {personal
+                            ? t("Mark owner-checked", "މިލްކުވެރިޔާ ބަލާފައި")
+                            : t("Submit for review", "ބަލާލުމަށް ހުށަހަޅާ")}
                         </option>
                       ) : (
                         <>
@@ -550,7 +573,9 @@ export function CorpusStudio({
                     </select>
                   </label>
                   <label>
-                    {t("Review reason", "ސަބަބު")}
+                    {personal
+                      ? t("Check notes", "ބެލުމުގެ ނޯޓު")
+                      : t("Review reason", "ސަބަބު")}
                     <input name="reason" required maxLength={600} />
                   </label>
                   <button
@@ -558,7 +583,9 @@ export function CorpusStudio({
                     className="workspace-action"
                     disabled={pending}
                   >
-                    {t("Record review", "ބަލާފައި ލިޔެލާ")}
+                    {personal
+                      ? t("Save owner check", "ބެލުން ސޭވްކުރޭ")
+                      : t("Record review", "ބަލާފައި ލިޔެލާ")}
                   </button>
                 </form>
               )}
@@ -606,13 +633,23 @@ export function CorpusStudio({
       )}
       {tab === "snapshots" && (
         <>
+          {personal && (
+            <p>
+              {t(
+                "Prepare owner-checked human pairs with recorded training rights in separate training and validation families. The dataset is for personal experiments.",
+                "ތަޖުރިބާއަށް ހުއްދަލިބިފައިވާ ދެބަސް ޖޯޑުތައް ތައްޔާރުކުރޭ.",
+              )}
+            </p>
+          )}
           <button
             type="button"
             className="workspace-action"
             disabled={pending}
             onClick={() => void send("snapshots", {})}
           >
-            {t("Freeze eligible snapshot", "ހުއްދަލިބިފައިވާ ސްނެޕްޝޮޓް ފްރީޒްކުރޭ")}
+            {personal
+              ? t("Prepare dataset", "ޑޭޓާ ތައްޔާރުކުރޭ")
+              : t("Freeze eligible snapshot", "ހުއްދަލިބިފައިވާ ސްނެޕްޝޮޓް ފްރީޒްކުރޭ")}
           </button>
           {!snapshots.length && (
             <p>{t("No frozen snapshots.", "ފްރީޒްކުރި ސްނެޕްޝޮޓެއް ނެތް.")}</p>
@@ -625,7 +662,9 @@ export function CorpusStudio({
                   <span>{t("Invalidated", "ބާތިލުކުރި")}</span>
                 ) : (
                   <a href={`${base}/snapshots/${snapshot.id}`} download>
-                    {t("Download snapshot", "ސްނެޕްޝޮޓް ޑައުންލޯޑް")}
+                    {personal
+                      ? t("Download dataset", "ޑޭޓާ ޑައުންލޯޑް")
+                      : t("Download snapshot", "ސްނެޕްޝޮޓް ޑައުންލޯޑް")}
                   </a>
                 )}
               </li>

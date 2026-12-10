@@ -29,7 +29,7 @@ export function corpusDigest(value: string) {
   return createHash("sha256").update(value).digest("hex");
 }
 
-export async function freezeCorpus(rows: ExportRow[]) {
+export async function freezeCorpus(rows: ExportRow[], personal = false) {
   const directory = await mkdtemp(join(tmpdir(), "policybridge-corpus-"));
   try {
     const sources = new Map(
@@ -67,7 +67,11 @@ export async function freezeCorpus(rows: ExportRow[]) {
       alignment: row.content.alignment,
       truncated: false,
       entities: { en: row.content.entitiesEn, dv: row.content.entitiesDv },
-      quality: row.reference ? "human-reference" : "human-reviewed",
+      quality: personal
+        ? "owner-checked"
+        : row.reference
+          ? "human-reference"
+          : "human-reviewed",
       reviewer: row.reviewer_id,
       reference_approved: row.reference,
     }));
@@ -99,7 +103,7 @@ export async function freezeCorpus(rows: ExportRow[]) {
         input,
         "--output",
         output,
-        "--freeze",
+        personal ? "--personal-experiment" : "--freeze",
         "--max-records",
         "1000",
       ],
@@ -110,14 +114,19 @@ export async function freezeCorpus(rows: ExportRow[]) {
         env: { PATH: process.env.PATH, LANG: "C.UTF-8" },
       },
     );
+    const artifactNames = personal
+      ? files.filter(
+          (name) => name !== "test.jsonl" && name !== "benchmark.json",
+        )
+      : files;
     const sizes = await Promise.all(
-      files.map((name) => stat(join(output, name))),
+      artifactNames.map((name) => stat(join(output, name))),
     );
     if (sizes.reduce((total, file) => total + file.size, 0) > 6_000_000)
       throw new Error("Snapshot is too large");
     const artifacts = Object.fromEntries(
       await Promise.all(
-        files.map(
+        artifactNames.map(
           async (name) =>
             [name, await readFile(join(output, name), "utf8")] as const,
         ),
@@ -130,6 +139,7 @@ export async function freezeCorpus(rows: ExportRow[]) {
       );
     const payload = JSON.stringify({
       version: 1,
+      ...(personal ? { mode: "personal-experiment" } : {}),
       artifacts: { ...artifacts, "registry.json": registryJson },
     });
     if (Buffer.byteLength(payload) > 8_388_608)

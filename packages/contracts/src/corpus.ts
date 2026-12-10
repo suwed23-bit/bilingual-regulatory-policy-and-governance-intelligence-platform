@@ -32,6 +32,7 @@ export const corpusStatusSchema = z.enum([
   "submitted",
   "reviewed",
   "rejected",
+  "owner-checked",
 ]);
 export const corpusRightsStatusSchema = z.enum([
   "pending",
@@ -66,19 +67,19 @@ export const corpusPermissionSchema = z.strictObject({
   redistribution: z.boolean(),
 });
 
-export const corpusRightsSchema = z
-  .strictObject({
-    revision: z.number().int().nonnegative(),
-    status: z.enum(["approved", "denied", "revoked"]),
-    evidence: text(600),
-    permissions: corpusPermissionSchema,
-  })
-  .refine(
-    (decision) =>
-      decision.status !== "approved" ||
-      (decision.permissions.commercial &&
-        (decision.permissions.training || decision.permissions.evaluation)),
-  );
+export const corpusRightsInputSchema = z.strictObject({
+  revision: z.number().int().nonnegative(),
+  status: z.enum(["approved", "denied", "revoked"]),
+  evidence: text(600),
+  permissions: corpusPermissionSchema,
+});
+
+export const corpusRightsSchema = corpusRightsInputSchema.refine(
+  (decision) =>
+    decision.status !== "approved" ||
+    (decision.permissions.commercial &&
+      (decision.permissions.training || decision.permissions.evaluation)),
+);
 
 export const corpusContentSchema = z.strictObject({
   en: text(2000),
@@ -106,6 +107,7 @@ export const corpusEntrySchema = z
   );
 
 export const corpusOverviewSchema = z.strictObject({
+  mode: z.enum(["organization", "personal"]),
   roles: z.array(corpusRoleSchema),
   user: z.uuid(),
   sources: z.array(

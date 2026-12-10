@@ -981,3 +981,138 @@ did not start because the current local configuration, database and/or OIDC
 services are unavailable. No environment values were recorded. Stop the web
 process with its active command session when finished. No migration or
 deployment was performed.
+
+## Personal Development Mode and Corpus Studio mobile layout — 2026-12-08
+
+The owner approved fast-forwarding to `2e6b0adfa26151063327db5443a2de9431492153`
+and implementing the first Personal Development Mode slice with Corpus Studio
+mobile fixes. `git pull --ff-only origin main` advanced local `main` from
+`261f5a5`. Base GitHub Actions run 48078142970 passed. Implementation remains
+local.
+
+- Migration 006 and `infra/db/create-personal-corpus.sql` bind a new
+  personal workspace to one designated active owner. The operator uses an
+  existing account. Organization mode remains the default for existing
+  workspaces and their role rules remain in force.
+- `apps/api/src/corpus.ts`, `apps/api/src/corpus-export.ts` and
+  `packages/contracts/src/corpus.ts` support personal source decisions,
+  owner-checked revisions, and revocable experimental exports. Exports
+  require human-origin pairs, documented training rights and separate
+  families for training and validation. Validation additionally requires
+  evaluation permission. Personal entries never set an independent reviewer.
+- `language-engine/corpus.py`, `train.py`, and `evaluate.py` identify the
+  experiment lane explicitly, reuse existing bounds, and preserve the
+  formal preflight and comparative evaluation gates. The `experiment`
+  command requires approval tied to the verified model, corpus, config and
+  zero cloud budget. Prior formal snapshot pipeline hashes remain accepted.
+- `apps/web/src/corpus.tsx`, `shell.tsx`, and `styles.css` expose personal
+  actions and the experiment dataset view. Mobile Corpus Studio scrolls in a
+  pane above the shortcut bar. Long anchors wrap without breaking the
+  status label. Tests changed in `apps/api/src/corpus.test.ts`,
+  `language-engine/tests/test_train.py` and `tests/e2e/corpus.spec.ts`.
+  `README.md` documents setup and `docs/DECISIONS.md` records the scope.
+
+Verification:
+
+- Passed `npm run format:check`, `npm run lint`, `npm run typecheck`,
+  `npm run test:unit`, `npm run build`, `npm run security:check` (zero
+  reported vulnerabilities), and `git diff --check`. The build's Corpus
+  Studio chunk was 25.83 kB (7.68 kB gzip).
+- `npm run test:integration` passed six file suites in the default
+  environment. `node --import tsx --test --experimental-test-isolation=none apps/api/src/corpus.test.ts`
+  passed four cases against disposable PostgreSQL, covering organization
+  separation of duties, personal export and revocation, and access denial
+  for a second owner account. Applied migration 006 up, down and up on fresh
+  disposable PostgreSQL and provisioned synthetic personal workspaces.
+- `python3 -B -m unittest discover -s language-engine/tests` passed 20
+  tests. `python3 -B language-engine/train.py experiment --help` passed.
+  No GPU training, model acquisition, hosted processing or promotion ran.
+- The initial `npm run test:e2e -- corpus shell foundation --workers=2 --output=test-results/corpus-personal`
+  completed both corpus cases and 27 other cases before interruption
+  (exit 143). Existing before screenshots are in
+  `test-results/corpus-studio-verified/`. The initial after screenshots
+  include the long-anchor and unobscured-heading evidence in both languages.
+
+No personal workspace was provisioned in a retained environment. No real pairs
+were collected, cleared, reviewed or trained. Rollback is to disable
+`PB_CORPUS_ENABLED`, stop provisioning, and preserve personal data before
+removing migration 006. The down migration refuses rollback while personal
+workspaces or owner-checked entries remain. Next proposal remains the first
+real bilingual contribution batch and assisted draft import, then minimal
+linguistic resources and standalone text translation alongside rights/model/
+compute clearance. No commit, push or deployment is in scope.
+
+Focused follow-up verification:
+
+- An intermediate focused browser run using
+  `npm run test:e2e -- corpus --workers=2 --output=test-results/corpus-personal-focused`
+  was interrupted (exit 143). Reduced redundant navigation in the
+  screenshot fixture, leaving the foundation suite to exercise the
+  Settings controls.
+- `PB_E2E_REUSE_WEB=true npm run test:e2e -- corpus --workers=2 --output=test-results/corpus-personal-final`
+  then passed both cases in 53.1 seconds. Captured 16 Corpus Studio layout
+  screenshots at 360, 390, 768 and 1440 pixels in English and Dhivehi,
+  light and dark, and one 390px personal-mode screenshot. The test
+  verified document width, axe rules, and the scrolled heading's position
+  relative to the mobile shortcut bar. Visually inspected representative
+  English and Dhivehi mobile captures. Physical-device keyboard and
+  safe-area behavior were not exercised.
+- The final focused service sample measured PostgreSQL at 7.38% CPU and
+  44.14 MiB, and Keycloak at 0.20% CPU and 582.5 MiB. Docker confirmed both
+  containers stopped. The disposable synthetic data remains in its test volumes.
+- Reran `npm run format:check`, `npm run lint`, `npm run typecheck`
+  and `git diff --check` after the final browser test fixture edit. All passed.
+- `PB_E2E_REUSE_WEB=true npm run test:e2e -- shell foundation --workers=2 --output=test-results/corpus-personal-shell`
+  passed all 31 cases in 1.6 minutes with authentication disabled. Together
+  the final browser runs passed 33 cases.
+
+## Personal Development Mode release integration — 2026-12-10
+
+The owner approved integrating, verifying, committing and pushing the local
+Personal Development Mode and Corpus Studio mobile changes directly to
+`origin/main`. Integration used the detached checkout
+`/tmp/pb-corpus-release` at base `63041be02a14e5a1cd7fa1e36a3928781604311a`.
+The original checkout at `2e6b0ad` retains the original changes.
+
+Integrated the Corpus Studio API, contracts, UI, offline language engine,
+migration 006 and provisioning SQL, related tests, README, this handoff
+and the existing decision record. Retained both documentation histories.
+Reused the Legal Library's mobile scroll layout for Corpus Studio in
+`apps/web/src/styles.css` so the shortcut bar stays below both views.
+Organization-mode corpus behavior and Legal Library staging remain in place.
+
+- `npm ci`, `npm run format:check`, `npm run lint`, `npm run typecheck`,
+  `npm run test:unit`, `npm run test:integration`, `npm run build`,
+  `npm run security:check`, and `git diff --cached --check` passed.
+  Default integration reported seven passing files. npm audit reported zero
+  vulnerabilities. The initial JS was 118.92 kB gzip, Corpus Studio 7.69 kB
+  gzip, and the legal chunks 4.11 and 4.04 kB gzip.
+- `python3 -B -m unittest discover -s language-engine/tests` passed all 20.
+- `bash /tmp/pb-release-verify.sh` applied migrations 001 through 005,
+  migration 006 up/down/up, then 007 up on disposable PostgreSQL. Loaded
+  synthetic seed data and provisioned a synthetic personal workspace.
+  `node --import tsx --test --experimental-test-isolation=none apps/api/src/corpus.test.ts apps/api/src/legal-library.test.ts`
+  passed all six cases on both attempts, including organization separation
+  of duties, personal export and cross-workspace denial, and legal ACL
+  and rights revocation. The first browser attempt stopped before Playwright
+  when Keycloak discovery exhausted its startup retries.
+- `npm run test:e2e -- corpus legal-library --output=test-results/combined-release`
+  matched 38 cases because the checkout path contained "corpus". Results
+  were 36 passed, one identity fixture failure and one offline translation
+  skip. Both corpus cases and the legal case passed, with 33 screenshots
+  for those surfaces across mobile and desktop, light and dark, and English
+  and Dhivehi. Reviewed representative Dhivehi mobile captures. The identity
+  assertion expected the default workspace set and received the two personal
+  workspaces created for corpus tests.
+- `bash /tmp/pb-release-identity.sh` ran
+  `npm run test:e2e -- identity.spec.ts --output=test-results/identity-release`
+  with the dedicated identity and document seeds. Both cases passed.
+  Disposable services stopped. One startup resource sample showed Keycloak
+  at 144.12% CPU and 523.7 MiB and PostgreSQL at 1.85% CPU and 37.03 MiB.
+  Catalog-scale performance and physical-device keyboards remain unverified.
+
+The release is a source-only change. To roll back, disable Corpus Studio
+before reverting the source or applying the 006 down migration. Preserve
+personal records first. The down migration refuses to proceed while personal
+workspaces or owner-checked entries exist. Next proposed task remains G3
+manual, version-pinned connections and report-ready references.

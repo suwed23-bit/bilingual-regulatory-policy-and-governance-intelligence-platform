@@ -102,6 +102,41 @@ class TrainTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, issue):
                     preflight(path, registry_path, self.config)
 
+    def test_personal_lane_requires_separate_splits_and_never_enters_formal_preflight(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary)
+            registry_path = self.fixture(path, rights=False)
+            manifest_path = path / "manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            with self.assertRaisesRegex(ValueError, "training lane"):
+                preflight(path, registry_path, self.config, personal=True)
+            manifest["mode"] = "personal-experiment"
+            del manifest["splits"]["test"]
+            for name in ("test.jsonl", "benchmark.json"):
+                del manifest["artifacts"][name]
+                (path / name).unlink()
+            quarantine = path / "quarantine.jsonl"
+            quarantine.write_text("", encoding="utf-8")
+            manifest["artifacts"][quarantine.name] = file_sha(quarantine)
+            for split in ("train", "validation"):
+                artifact = path / f"{split}.jsonl"
+                row = json.loads(artifact.read_text(encoding="utf-8"))
+                row.update(quality="owner-checked", reviewer=None)
+                artifact.write_text(canonical(row) + "\n", encoding="utf-8")
+                manifest["artifacts"][artifact.name] = file_sha(artifact)
+            manifest_path.write_text(canonical(manifest), encoding="utf-8")
+            splits, _ = preflight(path, registry_path, self.config, personal=True)
+            self.assertEqual(set(splits), {"train", "validation"})
+            with self.assertRaisesRegex(ValueError, "training lane"):
+                preflight(path, registry_path, self.config)
+            source_registry = json.loads(registry_path.read_text(encoding="utf-8"))
+            source_registry["sources"][0]["permissions"]["evaluation"] = False
+            registry_path.write_text(canonical(source_registry), encoding="utf-8")
+            manifest["registrySha256"] = file_sha(registry_path)
+            manifest_path.write_text(canonical(manifest), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "rights"):
+                preflight(path, registry_path, self.config, personal=True)
+
     def test_approval_binding_and_artifact_integrity(self):
         with tempfile.TemporaryDirectory() as temporary:
             approval_path = Path(temporary) / "approval.json"

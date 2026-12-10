@@ -239,6 +239,43 @@ See [the original contribution template](docs/DLCP_CONTRIBUTION_TEMPLATE.md)
 for the first human collection. Apply the existing rights approval gate
 before acquiring third-party texts or starting real training.
 
+### Personal Development Mode
+
+Apply `infra/db/migrations/006_corpus_personal.up.sql` after 005. With
+`PB_CORPUS_ENABLED=true`, a database operator can provision a **new** workspace
+for an existing authenticated user. Run `infra/db/create-personal-corpus.sql`
+with `psql -v ON_ERROR_STOP=1` and supply `-v owner_id=<existing-user-uuid>`
+and `-v workspace_name=<name>`. The script prints the new workspace ID.
+Existing workspaces keep the organization workflow. Only the designated active
+workspace owner can use the new personal corpus.
+
+In `/corpus`, add a source and record the actual permissions. Add or import
+pairs, edit them, and save an owner check. Changes to a checked entry return it
+to draft. Under **Experiment datasets**, prepare a dataset and download it.
+The dataset requires documented training rights, evaluation permission for
+validation examples, and separate document families in the two splits. Only
+owner-checked, human-origin pairs are eligible. Machine drafts and dictionary
+terms can be edited and checked with their original provenance intact.
+Revocation blocks future downloads of retained datasets.
+
+Keep downloaded bundles and approvals in a private directory outside Git.
+Extract only `manifest.json`, `registry.json`, `train.jsonl`,
+`validation.jsonl`, and `quarantine.jsonl` from the bundle's `artifacts`
+object, writing each string as UTF-8 with its original newlines. The explicit
+command for an approved run is `python3 -B language-engine/train.py experiment
+--config <config> --corpus <private-directory> --registry <registry.json>
+--base <approved-base> --approval <private-approval.json>
+--output <private-output>`. The approval uses scope `ple-personal-experiment`
+and binds the dataset, config, verified model and zero cloud budget. The
+command uses the existing bounded GPU trainer and supports `--resume` and
+`--stop-after`. Validation metrics and checkpoints are labeled as personal
+experiments. The formal pilot and comparative evaluator reject these artifacts.
+
+To roll back, disable Corpus Studio, restart the API, and stop personal
+workspace provisioning. Back up personal data before schema rollback. Migration
+006 down refuses to run while personal workspaces or owner-checked entries
+remain. The organization workflow can run on schema 005.
+
 ## Restricted Legal Library and Clause Explorer
 
 Use a disposable identity and private-document database with migrations 001

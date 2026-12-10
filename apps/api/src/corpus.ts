@@ -5,6 +5,7 @@ import {
   corpusContentSchema,
   corpusEntrySchema,
   corpusRightsSchema,
+  corpusRightsInputSchema,
   corpusRoleSchema,
   corpusSourceSchema,
   corpusStatusSchema,
@@ -18,7 +19,7 @@ type Entry = z.infer<typeof corpusEntrySchema>;
 type Content = z.infer<typeof corpusContentSchema>;
 const params = z.object({ workspaceId: z.uuid(), id: z.uuid().optional() });
 const transitions = z.strictObject({
-  action: z.enum(["submit", "approve", "reject"]),
+  action: z.enum(["submit", "approve", "reject", "owner-check"]),
   revision: z.number().int().positive(),
   reason: z.string().trim().min(1).max(600),
 });
@@ -35,10 +36,13 @@ const exportRows = `SELECT e.id,e.source_id,e.creator_id,e.kind,e.origin,e.refer
   v.content,s.metadata,s.rights
 FROM corpus_entries e JOIN corpus_entry_versions v ON (v.workspace_id,v.entry_id,v.revision)=(e.workspace_id,e.id,e.revision)
 JOIN corpus_sources s ON (s.workspace_id,s.id)=(e.workspace_id,e.source_id)
-WHERE e.workspace_id=$1 AND e.kind='pair' AND e.origin='human' AND e.status='reviewed'
-  AND s.rights_status='approved' AND s.rights->'permissions'->>'commercial'='true'
-  AND CASE WHEN e.reference THEN s.rights->'permissions'->>'evaluation'='true'
-           ELSE s.rights->'permissions'->>'training'='true' END
+WHERE e.workspace_id=$1 AND e.kind='pair' AND e.origin='human'
+  AND s.rights_status='approved'
+  AND CASE WHEN $2 THEN e.status='owner-checked' AND NOT e.reference
+           AND s.rights->'permissions'->>'training'='true'
+           ELSE e.status='reviewed' AND s.rights->'permissions'->>'commercial'='true'
+           AND CASE WHEN e.reference THEN s.rights->'permissions'->>'evaluation'='true'
+                    ELSE s.rights->'permissions'->>'training'='true' END END
 ORDER BY e.id LIMIT 1001`;
 
 class CorpusError extends Error {
@@ -55,12 +59,16 @@ interface Access {
   wid: string;
   user: string;
   roles: Role[];
+  personal: boolean;
   id?: string;
 }
 
 const requireRole = (access: Access, ...roles: Role[]) => {
   if (!roles.some((role) => access.roles.includes(role)))
     throw new CorpusError(403, "CORPUS_ROLE_REQUIRED");
+};
+const requireDatasetAccess = (access: Access) => {
+  if (!access.personal) requireRole(access, "evaluator");
 };
 const missing = () => new CorpusError(404, "CORPUS_RECORD_NOT_FOUND");
 const conflict = () => new CorpusError(409, "CORPUS_CONFLICT");
@@ -181,22 +189,47 @@ export function registerCorpus(
           "SELECT pg_advisory_xact_lock(hashtextextended($1, 511))",
           [wid],
         );
-      const result = await db.query<{ role: Role }>(
-        `SELECT c.role FROM corpus_members c JOIN memberships m USING (workspace_id,user_id)
-        WHERE c.workspace_id=$1 AND c.user_id=$2 AND m.status='active'
+      const result = await db.query<{
+        role: Role | null;
+        personal_owner: string | null;
+        workspace_role: string;
+      }>(
+        `SELECT c.role, to_jsonb(w)->>'corpus_personal_owner_id' AS personal_owner, m.role AS workspace_role
+        FROM memberships m JOIN workspaces w ON w.id=m.workspace_id
+        LEFT JOIN corpus_members c ON c.workspace_id=m.workspace_id AND c.user_id=m.user_id
           AND (c.role<>'evaluator' OR NOT EXISTS (
             SELECT 1 FROM corpus_entries authored
             WHERE authored.workspace_id=c.workspace_id AND authored.creator_id=c.user_id AND NOT authored.reference
-          ))`,
+          ))
+        WHERE m.workspace_id=$1 AND m.user_id=$2 AND m.status='active'`,
         [wid, user],
       );
-      const granted = result.rows.map((row) => row.role);
+      const membership = result.rows[0];
+      const personal = !!membership?.personal_owner;
+      if (
+        personal &&
+        (membership.personal_owner !== user ||
+          membership.workspace_role !== "owner")
+      )
+        throw missing();
+      const granted = result.rows.flatMap((row) =>
+        row.role ? [row.role] : [],
+      );
       const authors = granted.some(
         (role) => role === "contributor" || role === "admin",
       );
-      const roles = granted.filter((role) => role !== "evaluator" || !authors);
+      const roles: Role[] = personal
+        ? ["contributor", "rights"]
+        : granted.filter((role) => role !== "evaluator" || !authors);
       if (!roles.length) throw missing();
-      const resultBody = await operation({ db, wid, user, roles, id });
+      const resultBody = await operation({
+        db,
+        wid,
+        user,
+        roles,
+        personal,
+        id,
+      });
       await db.query("COMMIT");
       return resultBody;
     } catch (error) {
@@ -228,7 +261,7 @@ export function registerCorpus(
       return reply.code(500).send({ code: "CORPUS_ERROR" });
     });
     routes.get(base, (request) =>
-      transaction(request, async ({ db, wid, roles, user }) => {
+      transaction(request, async ({ db, wid, roles, user, personal }) => {
         const sources = await db.query(
           `SELECT id,creator_id,metadata,rights_status,rights_revision FROM corpus_sources
         WHERE workspace_id=$1 ORDER BY id LIMIT 100`,
@@ -240,6 +273,7 @@ export function registerCorpus(
           [wid, roles.includes("evaluator")],
         );
         return {
+          mode: personal ? "personal" : "organization",
           roles,
           user,
           sources: sources.rows,
@@ -271,10 +305,20 @@ export function registerCorpus(
     routes.post(`${base}/sources/:id/rights`, (request) =>
       transaction(request, async (access) => {
         requireRole(access, "rights");
-        const value = parse(corpusRightsSchema, request.body);
+        const value = parse(
+          access.personal ? corpusRightsInputSchema : corpusRightsSchema,
+          request.body,
+        );
+        if (
+          access.personal &&
+          value.status === "approved" &&
+          !value.permissions.training &&
+          !value.permissions.evaluation
+        )
+          throw new CorpusError(400, "CORPUS_INVALID_INPUT");
         const result = await access.db.query(
           `UPDATE corpus_sources SET rights_status=$3,rights=$4,rights_revision=rights_revision+1
-        WHERE workspace_id=$1 AND id=$2 AND creator_id<>$5 AND rights_revision=$6
+        WHERE workspace_id=$1 AND id=$2 AND (creator_id<>$5 OR $7) AND rights_revision=$6
         AND CASE WHEN $3='revoked' THEN rights_status='approved' ELSE rights_status IN ('pending','denied') END`,
           [
             access.wid,
@@ -283,6 +327,7 @@ export function registerCorpus(
             { ...value, reviewer: access.user },
             access.user,
             value.revision,
+            access.personal,
           ],
         );
         if (!result.rowCount) throw conflict();
@@ -370,7 +415,11 @@ export function registerCorpus(
         if (
           entry.creator_id !== access.user ||
           entry.revision !== update.revision ||
-          !["draft", "rejected"].includes(entry.status)
+          ![
+            "draft",
+            "rejected",
+            ...(access.personal ? ["owner-checked"] : []),
+          ].includes(entry.status)
         )
           throw conflict();
         await access.db.query(
@@ -391,7 +440,19 @@ export function registerCorpus(
         const value = parse(transitions, request.body);
         const entry = await entryById(access);
         if (value.revision !== entry.revision) throw conflict();
-        if (value.action === "submit") {
+        if (access.personal) {
+          if (value.action !== "owner-check" || entry.reference)
+            throw missing();
+          if (entry.creator_id !== access.user || entry.status !== "draft")
+            throw conflict();
+          verifyReview(entry.content, entry.kind);
+          await access.db.query(
+            "UPDATE corpus_entries SET status='owner-checked' WHERE workspace_id=$1 AND id=$2",
+            [access.wid, access.id],
+          );
+        } else if (value.action === "owner-check") {
+          throw missing();
+        } else if (value.action === "submit") {
           if (entry.reference) requireRole(access, "evaluator");
           else requireRole(access, "contributor", "admin");
           if (entry.creator_id !== access.user || entry.status !== "draft")
@@ -487,7 +548,7 @@ export function registerCorpus(
     );
     routes.get(`${base}/snapshots`, (request) =>
       transaction(request, async (access) => {
-        requireRole(access, "evaluator");
+        requireDatasetAccess(access);
         const result = await access.db.query(
           "SELECT id,sha256,created_at,invalidated_at FROM corpus_snapshots WHERE workspace_id=$1 ORDER BY created_at DESC LIMIT 25",
           [access.wid],
@@ -500,33 +561,46 @@ export function registerCorpus(
       const captured = (await transaction(
         request,
         async (access) => {
-          requireRole(access, "evaluator");
+          requireDatasetAccess(access);
           const result = await access.db.query<ExportRow>(exportRows, [
             access.wid,
+            access.personal,
           ]);
           if (!result.rows.length || result.rows.length > 1000)
-            throw new CorpusError(422, "CORPUS_FREEZE_REQUIREMENTS");
-          return result.rows;
+            throw new CorpusError(
+              422,
+              access.personal
+                ? "CORPUS_EXPERIMENT_REQUIREMENTS"
+                : "CORPUS_FREEZE_REQUIREMENTS",
+            );
+          return { rows: result.rows, personal: access.personal };
         },
         false,
-      )) as ExportRow[];
+      )) as { rows: ExportRow[]; personal: boolean };
       if (freezing) throw new CorpusError(409, "CORPUS_FREEZE_BUSY");
       freezing = true;
       try {
         let frozen: Awaited<ReturnType<typeof freezeCorpus>>;
         try {
-          frozen = await freeze(captured);
+          frozen = await freeze(captured.rows, captured.personal);
         } catch {
-          throw new CorpusError(422, "CORPUS_FREEZE_REQUIREMENTS");
+          throw new CorpusError(
+            422,
+            captured.personal
+              ? "CORPUS_EXPERIMENT_REQUIREMENTS"
+              : "CORPUS_FREEZE_REQUIREMENTS",
+          );
         }
         return await transaction(request, async (access) => {
-          requireRole(access, "evaluator");
+          requireDatasetAccess(access);
           const current = await access.db.query<ExportRow>(exportRows, [
             access.wid,
+            access.personal,
           ]);
           if (
+            captured.personal !== access.personal ||
             corpusDigest(JSON.stringify(current.rows)) !==
-            corpusDigest(JSON.stringify(captured))
+              corpusDigest(JSON.stringify(captured.rows))
           )
             throw conflict();
           const count = await access.db.query(
@@ -550,7 +624,7 @@ export function registerCorpus(
       const value = (await transaction(
         request,
         async (access) => {
-          requireRole(access, "evaluator");
+          requireDatasetAccess(access);
           const result = await access.db.query<{
             payload: string;
             sha256: string;
@@ -563,17 +637,19 @@ export function registerCorpus(
           await audit(access, "snapshot_downloaded", access.id!, {
             sha256: found.sha256,
           });
-          return found.payload;
+          return { payload: found.payload, personal: access.personal };
         },
         true,
-      )) as string;
+      )) as { payload: string; personal: boolean };
       return reply
         .type("application/json")
         .header(
           "Content-Disposition",
-          'attachment; filename="corpus-snapshot.json"',
+          value.personal
+            ? 'attachment; filename="personal-experiment.json"'
+            : 'attachment; filename="corpus-snapshot.json"',
         )
-        .send(value);
+        .send(value.payload);
     });
   });
 }

@@ -10,7 +10,7 @@ const wid = "20000000-0000-4000-8000-000000000001";
 test("Corpus Studio creates, edits and reviews a draft and shows responsive bilingual evidence", async ({
   browser,
 }, info) => {
-  test.setTimeout(150_000);
+  test.setTimeout(240_000);
   const writer = await browser.newContext({ baseURL: "http://localhost:5173" });
   const review = await browser.newContext({ baseURL: "http://localhost:5173" });
   try {
@@ -58,7 +58,7 @@ test("Corpus Studio creates, edits and reviews a draft and shows responsive bili
     await page.getByLabel("Text origin").selectOption("synthetic");
     await page.getByLabel("English text").fill("Line 14.");
     await page.getByLabel("Dhivehi text").fill("ލައިން 14.");
-    const anchor = `synthetic-anchor-${suffix}`;
+    const anchor = `synthetic-anchor-${suffix}-${"long".repeat(14)}`;
     await page.getByLabel("Source anchor").fill(anchor);
     await page
       .getByLabel("Contributor consent and rights evidence")
@@ -100,15 +100,23 @@ test("Corpus Studio creates, edits and reviews a draft and shows responsive bili
     await expect(
       page.getByRole("button", { name: new RegExp(`${anchor}.*Reviewed`) }),
     ).toBeVisible();
-    for (const width of [390, 1440]) {
+    for (const width of [360, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       for (const locale of ["en", "dv"]) {
-        await page.goto("/settings");
-        await page.locator("main select").first().selectOption(locale);
         for (const theme of ["light", "dark"]) {
-          await page.goto("/settings");
-          await page.locator("main select").nth(1).selectOption(theme);
-          await page.goto("/corpus");
+          // The settings controls are covered in the foundation suite.
+          await page.evaluate(
+            (overrides) => {
+              const key = "policybridge.preferences";
+              const saved = JSON.parse(localStorage.getItem(key) ?? "{}");
+              localStorage.setItem(
+                key,
+                JSON.stringify({ ...saved, ...overrides }),
+              );
+            },
+            { locale, theme },
+          );
+          await page.reload();
           await expect(page.locator("html")).toHaveAttribute(
             "dir",
             locale === "dv" ? "rtl" : "ltr",
@@ -125,6 +133,29 @@ test("Corpus Studio creates, edits and reviews a draft and shows responsive bili
           expect(
             await page.locator("html").evaluate((el) => el.scrollWidth),
           ).toBeLessThanOrEqual(width);
+          if (width < 768) {
+            const heading = page.locator(".corpus-block h3");
+            await heading.evaluate((element) =>
+              element.scrollIntoView({ block: "center" }),
+            );
+            const rect = await heading.boundingBox();
+            const shortcuts = await page
+              .locator(".mobile-shortcuts")
+              .boundingBox();
+            expect(rect).not.toBeNull();
+            expect(shortcuts).not.toBeNull();
+            expect(rect!.y).toBeGreaterThanOrEqual(0);
+            expect(rect!.y + rect!.height).toBeLessThan(shortcuts!.y);
+            const button = page.getByRole("button", {
+              name: new RegExp(anchor),
+            });
+            const status = button.locator("span");
+            expect(
+              await status.evaluate(
+                (element) => element.scrollWidth - element.clientWidth,
+              ),
+            ).toBeLessThanOrEqual(1);
+          }
           const axe = await new AxeBuilder({ page })
             .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
             .analyze();
@@ -150,5 +181,46 @@ test("Corpus Studio creates, edits and reviews a draft and shows responsive bili
   } finally {
     await writer.close();
     await review.close();
+  }
+});
+
+test("Personal Development Mode is available to a single provisioned owner", async ({
+  browser,
+}, info) => {
+  test.skip(
+    !process.env.PB_E2E_PERSONAL_WORKSPACE,
+    "Requires a disposable personal workspace",
+  );
+  const context = await browser.newContext({
+    baseURL: "http://localhost:5173",
+    viewport: { width: 390, height: 844 },
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto("/");
+    await page.getByRole("link", { name: "Sign in" }).click();
+    await page.locator("#username").fill("north");
+    await page.locator("#password").fill(process.env.PB_FIXTURE_PASSWORD ?? "");
+    await page.locator("#kc-login").click();
+    await page
+      .getByLabel("Select a workspace")
+      .selectOption({ label: process.env.PB_E2E_PERSONAL_WORKSPACE! });
+    await page.goto("/corpus");
+    await expect(
+      page.getByRole("heading", { name: "Personal Development Mode" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Review queue" }),
+    ).toHaveCount(0);
+    await page.getByRole("button", { name: "Experiment datasets" }).click();
+    await page.getByRole("button", { name: "Prepare dataset" }).click();
+    await expect(page.getByRole("alert")).toContainText(
+      "documented training rights",
+    );
+    await page.screenshot({
+      path: info.outputPath("personal-development-390-en.png"),
+    });
+  } finally {
+    await context.close();
   }
 });

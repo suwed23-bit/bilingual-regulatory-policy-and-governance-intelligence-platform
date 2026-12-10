@@ -21,6 +21,8 @@ ROOT = HERE.parent
 SHA = re.compile(r"[0-9a-f]{64}")
 FILES = ("adapter_config.json", "adapter_model.safetensors", "optimizer.safetensors")
 TARGETS = ("q", "v")
+# Formal snapshots created by the last pipeline before personal experiments.
+PRE_PERSONAL_PIPELINE_SHA = "36267e9bf7e41420c3728f5b6a2e93f585d9997e7b618b7b97328a262916bd07"
 SMOKE = (
     {"en": "Line 14.", "dv": "ލައިން 14."},
     {"en": "Page 2.", "dv": "ޞަފްޙާ 2."},
@@ -82,18 +84,22 @@ def verified_file(path, expected):
         raise ValueError(f"Artifact hash mismatch: {path.name}")
 
 
-def preflight(directory, registry_path, config):
+def preflight(directory, registry_path, config, personal=False):
     directory = private_path(directory)
     sources = registry(registry_path)
     manifest_path = directory / "manifest.json"
     manifest = strict_json(manifest_path.read_text(encoding="utf-8"))
-    if manifest.get("researchEvaluation") is not False:
-        raise ValueError("Real training needs a commercial-use corpus and evaluation snapshot")
+    if manifest.get("mode") != ("personal-experiment" if personal else None) or manifest.get("researchEvaluation") is not False:
+        raise ValueError("Corpus does not match the requested training lane")
+    if personal and (set(manifest.get("splits", {})) != {"train", "validation"}
+                     or set(manifest.get("artifacts", {})) != {"train.jsonl", "validation.jsonl", "quarantine.jsonl"}):
+        raise ValueError("Personal experiments cannot contain formal references")
     verified_file(registry_path, manifest.get("registrySha256"))
-    verified_file(HERE / "corpus.py", manifest.get("pipelineSha256"))
+    if personal or manifest.get("pipelineSha256") != PRE_PERSONAL_PIPELINE_SHA:
+        verified_file(HERE / "corpus.py", manifest.get("pipelineSha256"))
     splits = {}
     seen = {key: {} for key in ("pair_id", "document_id", "split_group", "en", "dv")}
-    for split in ("train", "validation", "test"):
+    for split in (("train", "validation") if personal else ("train", "validation", "test")):
         filename = split + ".jsonl"
         path = directory / filename
         verified_file(path, manifest["artifacts"].get(filename))
@@ -105,15 +111,17 @@ def preflight(directory, registry_path, config):
                 not all(text(row.get(key)) for key in (*seen, "source_id", "version", "rights_evidence"))):
                 raise ValueError("Invalid exported pair")
             source = sources.get(row["source_id"])
-            purpose = "evaluation" if split == "test" else "training"
+            purpose = "evaluation" if split == "test" or (personal and split == "validation") else "training"
             if (
                 not source or source["status"] != "approved"
-                or not source["permissions"][purpose] or not source["permissions"]["commercial"]
+                or not source["permissions"][purpose]
+                or (personal and not source["permissions"]["training"])
+                or (not personal and not source["permissions"]["commercial"])
                 or row["rights_evidence"] != source["evidence"]
                 or row["version"] not in source["document_versions"].get(row["document_id"], [])
             ):
                 raise ValueError("Pair rights are missing, stale or ineligible")
-            expected_quality = "human-reference" if split == "test" else "human-reviewed"
+            expected_quality = "owner-checked" if personal else "human-reference" if split == "test" else "human-reviewed"
             if row.get("quality") != expected_quality or (split == "test" and not text(row.get("reviewer"))):
                 raise ValueError("Pair review is missing or ineligible")
             for key, index in seen.items():
@@ -130,6 +138,8 @@ def preflight(directory, registry_path, config):
         splits[split] = rows
     if len(splits["train"]) + len(splits["validation"]) > config.max_train_pairs:
         raise ValueError("Total training and validation pairs exceed the pilot cap")
+    if personal:
+        return splits, file_sha(manifest_path)
     benchmark = directory / "benchmark.json"
     verified_file(benchmark, manifest["artifacts"].get(benchmark.name))
     test_pairs = {row["pair_id"]: row for row in splits["test"]}
@@ -169,11 +179,11 @@ def verify_base(path, approval):
     return path
 
 
-def read_approval(path, manifest_sha, config_sha):
+def read_approval(path, manifest_sha, config_sha, personal=False):
     approval = strict_json(private_path(path).read_text(encoding="utf-8"))
     required = ("owner_approval", "rights_review", "base_model", "base_revision", "base_license", "base_license_evidence")
     if (
-        not isinstance(approval, dict) or approval.get("scope") != "ple-0.2-real-training"
+        not isinstance(approval, dict) or approval.get("scope") != ("ple-personal-experiment" if personal else "ple-0.2-real-training")
         or not all(text(approval.get(key)) for key in required)
         or approval.get("corpus_manifest_sha256") != manifest_sha or approval.get("config_sha256") != config_sha
         or approval.get("compute_ceiling_usd") != 0
@@ -283,8 +293,9 @@ def train(args):
         model_identity = {"model": "tiny-random-t5", "corpus_sha256": digest(canonical(SMOKE))}
     else:
         config = load_config(args.config)
-        pairs, manifest_sha = preflight(args.corpus, args.registry, config)
-        approval = read_approval(args.approval, manifest_sha, file_sha(args.config))
+        personal = args.command == "experiment"
+        pairs, manifest_sha = preflight(args.corpus, args.registry, config, personal=personal)
+        approval = read_approval(args.approval, manifest_sha, file_sha(args.config), personal=personal)
         base = verify_base(args.base, approval)
         if not torch.cuda.is_available() or torch.cuda.get_device_properties(0).total_memory < 14 * 1024**3:
             raise ValueError("Real pilot requires an approved GPU with at least 14 GiB device memory")
@@ -323,12 +334,15 @@ def train(args):
     optimizer = torch.optim.AdamW(parameters, lr=config.learning_rate)
     training = encode_pairs(pairs["train"], tokenizer, config)
     validation = encode_pairs(pairs["validation"], tokenizer, config)
+    mode = {"smoke": "synthetic-smoke", "pilot": "real-data-pilot", "experiment": "personal-experiment"}[args.command]
     identity = {
         **model_identity, "config": asdict(config), "code_sha256": file_sha(Path(__file__)),
         "lock_sha256": file_sha(HERE / "requirements.lock"), "device": device,
         "python": platform.python_version(), "torch": str(torch.__version__),
         "packages": {name: importlib.metadata.version(name) for name in ("accelerate", "peft", "safetensors", "transformers")},
     }
+    if args.command == "experiment":
+        identity["mode"] = mode
     completed_step, best_loss, stale, best_step, consumed_seconds = 0, math.inf, 0, 0, 0.0
     if args.resume:
         checkpoint = private_path(args.resume)
@@ -385,7 +399,7 @@ def train(args):
                  "best_step": best_step, "consumed_seconds": consumed_seconds + time.monotonic() - start,
                  "stale_evaluations": stale, "validation_loss": validation_loss,
                  "training_loss": running / config.accumulation,
-                 "mode": "synthetic-smoke" if args.command == "smoke" else "real-data-pilot"}
+                 "mode": mode}
         last = save_checkpoint(output, model, optimizer, state)
         print(canonical({k: state[k] for k in ("mode", "step", "training_loss", "validation_loss")}), flush=True)
         if stale >= config.patience:
@@ -409,12 +423,14 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     smoke = commands.add_parser("smoke")
     pilot = commands.add_parser("pilot")
-    for command in (smoke, pilot):
+    experiment = commands.add_parser("experiment")
+    for command in (smoke, pilot, experiment):
         command.add_argument("--output", type=Path, required=True)
         command.add_argument("--resume", type=Path)
         command.add_argument("--stop-after", type=int, choices=range(1, 201), metavar="1..200")
-    for option in ("config", "corpus", "registry", "base", "approval"):
-        pilot.add_argument(f"--{option}", type=Path, required=True)
+    for command in (pilot, experiment):
+        for option in ("config", "corpus", "registry", "base", "approval"):
+            command.add_argument(f"--{option}", type=Path, required=True)
     args = parser.parse_args()
     os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", CUBLAS_WORKSPACE_CONFIG=":4096:8")
     try:

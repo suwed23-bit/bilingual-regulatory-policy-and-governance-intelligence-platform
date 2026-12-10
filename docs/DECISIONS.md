@@ -172,3 +172,19 @@ separate transcription correction and normalized search copy. Use the exact
 document and provision revision as the citation target. Retain historical
 citations without silently rebinding. Public publication, cross-document
 links, report export, and real acquisitions follow separate approvals.
+
+## Personal Development Mode — 2026-12-08
+
+The owner approved personal workspace and experimental dataset support plus
+the Corpus Studio mobile fixes. A database operator provisions new personal
+workspaces with one designated authenticated owner. Existing workspaces
+retain organization roles and independent review. Personal checks do not
+set reviewer identity or grant formal export eligibility.
+
+The experiment lane uses owner-checked human-origin pairs with source rights
+and family-disjoint training and validation. Validation additionally requires
+evaluation permission. Personal dataset and run manifests identify the lane.
+The formal builder, pilot trainer and candidate evaluator retain independent
+reference and promotion requirements. Use the current offline trainer with a
+distinct explicitly authorized run record. Keep machine-assisted material out
+of training pending a separate eligibility decision.
