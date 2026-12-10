@@ -1,3 +1,4 @@
+import { ConnectionsPanel } from "./connections.js";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import type { z } from "zod";
@@ -162,6 +163,7 @@ export function ClauseExplorer({ workspace, locale }: LegalProps) {
               <Review
                 key={`${documentId}:${sequence}:${provisionId}:${revision}`}
                 base={base}
+                workspaceId={workspace.id}
                 doc={documentId}
                 sequence={sequence}
                 provisionId={provisionId}
@@ -182,6 +184,7 @@ export function ClauseExplorer({ workspace, locale }: LegalProps) {
 
 function Review({
   base,
+  workspaceId,
   doc,
   sequence,
   provisionId,
@@ -189,6 +192,7 @@ function Review({
   t,
 }: {
   base: string;
+  workspaceId: string;
   doc: string;
   sequence: string;
   provisionId?: string;
@@ -459,6 +463,20 @@ function Review({
                     </Link>
                   </p>
                 )}
+                <ConnectionsPanel
+                  key={`${doc}:${matching.provision_id}:${matching.revision}`}
+                  workspaceId={workspaceId}
+                  documentId={doc}
+                  legal={{
+                    kind: "provision",
+                    documentId: doc,
+                    sequence: matching.document_sequence,
+                    provisionId: matching.provision_id,
+                    revision: matching.revision,
+                  }}
+                  canCreate={matching.state === "reviewed"}
+                  t={t}
+                />
                 {matching.successors.length > 0 && (
                   <details>
                     <summary>{t("Revision lineage", "އިސްދާރުގެ ތާރީޚު")}</summary>

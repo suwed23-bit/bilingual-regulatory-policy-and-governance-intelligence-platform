@@ -10,7 +10,7 @@ test.skip(
 test("import a restricted synthetic law, review and reopen an exact clause, and search in Thaana", async ({
   browser,
 }, info) => {
-  test.setTimeout(105_000);
+  test.setTimeout(160_000);
   const context = await browser.newContext({
     baseURL: "http://localhost:5173",
   });
@@ -101,9 +101,68 @@ test("import a restricted synthetic law, review and reopen an exact clause, and 
     await page.goto(citation);
     await expect(page.getByText("A newer revision exists.")).toBeVisible();
     await expect(page.getByText(text, { exact: true })).toHaveCount(2);
+    let policyPath: string | undefined;
+    const policyTitle = `synthetic-connection-policy-${Date.now()}`;
+    if (process.env.PB_CONNECTIONS_ENABLED === "true") {
+      const policyText = "Synthetic policy passage for connections";
+      await page.goto("/library");
+      await page.getByLabel("PDF or text file").setInputFiles({
+        name: `${policyTitle}.txt`,
+        mimeType: "text/plain",
+        buffer: Buffer.from(policyText),
+      });
+      const uploaded = page.waitForResponse(
+        (response) =>
+          response.status() === 202 && response.url().endsWith("/documents"),
+      );
+      await page.getByRole("button", { name: "Upload", exact: true }).click();
+      const { documentId: policy } = await (await uploaded).json();
+      await expect(page.getByText(policyText, { exact: true })).toBeVisible({
+        timeout: 25000,
+      });
+      await page.goto(citation);
+      await page.getByRole("button", { name: "Add connection" }).click();
+      const panel = page.locator(".connections-panel");
+      await panel.getByLabel("Policy title").fill(policyTitle);
+      await panel.getByRole("button", { name: "Search", exact: true }).click();
+      await panel
+        .getByRole("button", { name: new RegExp(policyTitle) })
+        .first()
+        .click();
+      await panel.getByLabel("Page or line").selectOption("0");
+      await panel
+        .getByRole("textbox", {
+          name: "Select the exact passage in the text below",
+        })
+        .focus();
+      await page.keyboard.press("Control+a");
+      await panel
+        .getByLabel("Rationale")
+        .fill("Synthetic connection rationale");
+      await panel.getByRole("button", { name: "Save connection" }).click();
+      await expect(
+        panel.getByText("Synthetic connection rationale", { exact: true }),
+      ).toBeVisible();
+      await panel.getByRole("link", { name: new RegExp(policyTitle) }).click();
+      await expect(page).toHaveURL(
+        (url) =>
+          url.pathname === `/library/${policy}` &&
+          url.searchParams.has("connection"),
+      );
+      policyPath = new URL(page.url()).pathname + new URL(page.url()).search;
+      await expect(page.locator(".connections-panel blockquote")).toHaveText(
+        policyText,
+      );
+      await page
+        .locator(".connections-panel")
+        .getByRole("link", { name: new RegExp(title) })
+        .click();
+      await expect(page).toHaveURL(new RegExp(citation));
+    }
     const routes = [
       { name: "library", path: instrument },
       { name: "clause", path: citation },
+      ...(policyPath ? [{ name: "policy", path: policyPath }] : []),
     ];
     for (const setup of [
       { width: 390, locale: "dv", theme: "dark" },
@@ -124,13 +183,20 @@ test("import a restricted synthetic law, review and reopen an exact clause, and 
       for (const route of routes) {
         await page.goto(route.path);
         await expect(
-          page.getByRole("heading", { name: title, exact: true }),
+          page.getByRole("heading", {
+            name: route.name === "policy" ? new RegExp(policyTitle) : title,
+            exact: true,
+          }),
         ).toBeVisible();
         expect(
           await page.locator("html").evaluate((html) => html.scrollWidth),
         ).toBeLessThanOrEqual(setup.width);
-        if (route.name === "clause" && setup.width < 768) {
-          const heading = page.locator("[data-exact-provision]");
+        if (route.name !== "library" && setup.width < 768) {
+          const heading = page.locator(
+            route.name === "clause"
+              ? "[data-exact-provision]"
+              : ".connections-panel h3",
+          );
           await heading.evaluate((element) =>
             element.scrollIntoView({ block: "center" }),
           );
@@ -157,6 +223,21 @@ test("import a restricted synthetic law, review and reopen an exact clause, and 
           fullPage: true,
         });
       }
+    }
+    if (policyPath) {
+      await page.evaluate(() =>
+        localStorage.removeItem("policybridge.preferences"),
+      );
+      await page.goto(policyPath);
+      const panel = page.locator(".connections-panel");
+      await panel.getByRole("button", { name: "Edit rationale" }).click();
+      await panel.getByLabel("Rationale").fill("Updated synthetic rationale");
+      await panel.getByRole("button", { name: "Save rationale" }).click();
+      await expect(
+        panel.getByText("Updated synthetic rationale", { exact: true }),
+      ).toBeVisible();
+      await panel.getByRole("button", { name: "Retract connection" }).click();
+      await expect(panel.getByText("No accessible connections.")).toBeVisible();
     }
   } finally {
     await context.close();

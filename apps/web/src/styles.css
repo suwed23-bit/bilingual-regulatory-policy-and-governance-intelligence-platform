@@ -664,22 +664,61 @@ button:disabled {
 }
 
 @media (max-width: 767px) {
-  #root:has(:is(.legal-page, .corpus-studio)) {
+  #root:has(
+    :is(.legal-page, .corpus-studio, .library-extraction .connections-panel)
+  ) {
     display: grid;
     block-size: 100dvh;
     grid-template-rows: minmax(0, 1fr) auto;
   }
-  #root:has(:is(.legal-page, .corpus-studio)) .application {
+  #root:has(
+      :is(.legal-page, .corpus-studio, .library-extraction .connections-panel)
+    )
+    .application {
     min-block-size: 0;
   }
-  #root:has(:is(.legal-page, .corpus-studio)) .application-body {
+  #root:has(
+      :is(.legal-page, .corpus-studio, .library-extraction .connections-panel)
+    )
+    .application-body {
     overflow-y: auto;
     scroll-padding-block: 1rem;
   }
-  #root:has(:is(.legal-page, .corpus-studio)) .mobile-shortcuts {
+  #root:has(
+      :is(.legal-page, .corpus-studio, .library-extraction .connections-panel)
+    )
+    .mobile-shortcuts {
     position: static;
   }
-  #root:has(:is(.legal-page, .corpus-studio)) main {
+  #root:has(
+      :is(.legal-page, .corpus-studio, .library-extraction .connections-panel)
+    )
+    main {
     padding-block-end: 1.5rem;
   }
+}
+
+.connections-panel {
+  margin-block: 1rem;
+  overflow-wrap: anywhere;
+}
+.connections-panel button {
+  min-block-size: 44px;
+}
+.connection-form,
+.connections-panel form label {
+  display: grid;
+  gap: 0.5rem;
+  min-inline-size: 0;
+}
+.connections-panel textarea,
+.connections-panel select,
+.connections-panel input {
+  max-inline-size: 100%;
+  color: var(--text);
+  background: var(--surface);
+}
+.connections-panel blockquote {
+  white-space: pre-wrap;
+  margin-inline: 1rem;
 }

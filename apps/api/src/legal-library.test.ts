@@ -1,3 +1,4 @@
+import { registerConnections } from "./connections.js";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -85,6 +86,17 @@ test(
       root,
       origin,
     );
+    const connectionsEnabled = process.env.PB_CONNECTIONS_ENABLED === "true";
+    if (connectionsEnabled)
+      registerConnections(
+        app,
+        db,
+        async (request) => {
+          const user = request.headers["test-user"];
+          return user === north || user === south ? user : undefined;
+        },
+        origin,
+      );
     const send = (
       method: "GET" | "POST",
       url: string,
@@ -131,14 +143,14 @@ test(
     const sourcePath = `${base}/sources/${source}`;
     const body = "1. މާއްދާ first synthetic text\n(a) ދެވަނަ second synthetic text";
     const key = randomUUID();
-    const upload = (url: string) =>
+    const upload = (url: string, uploadKey = key) =>
       app.inject({
         method: "POST",
         url,
         headers: {
           origin,
           "test-user": north,
-          "idempotency-key": key,
+          "idempotency-key": uploadKey,
           "content-type": "multipart/form-data; boundary=synthetic-legal",
         },
         payload: `--synthetic-legal\r\nContent-Disposition: form-data; name="file"; filename="synthetic.txt"\r\nContent-Type: text/plain\r\n\r\n${body}\r\n--synthetic-legal--\r\n`,
@@ -209,6 +221,87 @@ test(
     const exact = `${base}/instruments/${doc}/provision-versions/${first.id}`;
     const query = `${base}/search?q=${encodeURIComponent("މާއްދާ")}`;
     assert.equal((await send("GET", query)).json().items.length, 1);
+    const connections = `${prefix}/connections`;
+    let connectionId: string | undefined;
+    if (connectionsEnabled) {
+      const policyUpload = await upload(`${prefix}/documents`, randomUUID());
+      assert.equal(policyUpload.statusCode, 202, policyUpload.body);
+      const policy = policyUpload.json().documentId;
+      assert.equal(await processIngestion(db, root), true);
+      const input = {
+        legal: {
+          kind: "provision",
+          documentId: doc,
+          sequence: 1,
+          provisionId: first.id,
+          revision: 1,
+        },
+        policy: {
+          kind: "passage",
+          documentId: policy,
+          sequence: 1,
+          anchorKind: "line",
+          anchorNumber: 1,
+          start: 0,
+          end: lines[0]!.length,
+        },
+        relation: "implements",
+        rationale: "Synthetic manual link",
+      };
+      assert.equal(
+        (await send("POST", connections, input, south)).statusCode,
+        404,
+      );
+      assert.equal(
+        (
+          await send("POST", connections, {
+            ...input,
+            policy: { ...input.policy, end: 900 },
+          })
+        ).statusCode,
+        400,
+      );
+      const connected = await send("POST", connections, input);
+      assert.equal(connected.statusCode, 201, connected.body);
+      connectionId = connected.json().id;
+      assert.equal((await send("POST", connections, input)).statusCode, 409);
+      assert.equal(
+        (await send("GET", connections, undefined, south)).json().items.length,
+        0,
+      );
+      assert.equal(
+        (await send("GET", `/api/v1/workspaces/${other}/connections`)).json()
+          .items.length,
+        0,
+      );
+      assert.equal(
+        (await send("GET", `${connections}?documentId=${policy}`)).json()
+          .items[0].passage,
+        lines[0],
+      );
+      const edit = `${connections}/${connectionId}/revisions`;
+      const updates = await Promise.all(
+        ["First", "Second"].map((rationale) =>
+          send("POST", edit, { revision: 1, action: "revise", rationale }),
+        ),
+      );
+      assert.deepEqual(updates.map((r) => r.statusCode).sort(), [204, 409]);
+      await admin.query(
+        "DELETE FROM document_acl WHERE (workspace_id,document_id,user_id)=($1,$2,$3)",
+        [workspace, policy, north],
+      );
+      assert.equal((await send("GET", connections)).json().items.length, 0);
+      assert.equal(
+        (await send("POST", edit, { revision: 2, action: "retract" }))
+          .statusCode,
+        404,
+      );
+      await admin.query("INSERT INTO document_acl VALUES ($1,$2,$3)", [
+        workspace,
+        policy,
+        north,
+      ]);
+    }
     const samples = [];
     for (let sample = 0; sample < 20; sample++) {
       const start = performance.now();
@@ -251,6 +344,14 @@ test(
       ).statusCode,
       409,
     );
+    if (connectionId) {
+      const response = await send(
+        "GET",
+        `${connections}?connectionId=${connectionId}`,
+      );
+      assert.equal(response.json().items[0].legalStale, true);
+      assert.equal(response.json().items[0].legal.revision, 1);
+    }
     const merge = await send("POST", changes, {
       action: "merge",
       before: [revised.json().revisions[0], second],
@@ -280,5 +381,7 @@ test(
     assert.equal((await send("GET", query)).json().items.length, 0);
     assert.equal((await send("GET", `${version}/original`)).statusCode, 404);
     assert.equal((await send("GET", `${exact}/1`)).statusCode, 404);
+    if (connectionId)
+      assert.equal((await send("GET", connections)).json().items.length, 0);
   },
 );

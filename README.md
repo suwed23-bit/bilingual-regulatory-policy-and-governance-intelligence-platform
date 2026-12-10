@@ -316,3 +316,24 @@ remain fenced off from ordinary routes. Back up the database and private
 document root before reverting. The 007 down migration refuses to proceed
 while staged sources or legal documents remain. Preserve records and
 objects in the backup before any separately approved deletion.
+
+## Manual policy connections
+
+On the same disposable Legal Library stack, apply
+`infra/db/migrations/008_connections.up.sql` after 007. Set
+`PB_CONNECTIONS_ENABLED=true` and restart the API with Legal Library and
+ingestion enabled. Use a synthetic private policy with completed extraction and
+a reviewed synthetic legal provision. The active workspace owner, admin, or
+editor also needs a legal curator grant and access to both documents.
+
+Open the exact provision in Clause Explorer or the extracted policy in the
+private library. Choose **Add connection**, find the other source, select the
+exact passage in the read-only extracted text, and record whether the policy
+implements or refers to the provision, plus your rationale. The connection
+stores the policy document version and the selected page or line offsets as
+well as the exact provision revision. Open the opposite source from the
+connection, revise the rationale, or retract the connection. To use a newer
+source version, select it when creating a new connection.
+
+Unset `PB_CONNECTIONS_ENABLED` and restart to disable the feature while
+retaining its data. The down migration refuses to remove retained connections.

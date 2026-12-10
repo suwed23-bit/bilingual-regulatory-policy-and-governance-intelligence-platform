@@ -1,3 +1,4 @@
+import { ConnectionsPanel } from "./connections.js";
 import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -324,6 +325,17 @@ export function PrivateLibrary({
                     : "Workspace"}
               </p>
             </>
+          )}
+          {document && (
+            <ConnectionsPanel
+              key={selected}
+              workspaceId={workspace.id}
+              documentId={selected}
+              t={(en, dv) => (locale === "dv" ? dv : en)}
+              canCreate={Boolean(
+                job && job !== "missing" && job.status === "ready",
+              )}
+            />
           )}
           {job === "missing" && <p role="status">{copy.noExtraction}</p>}
           {detailDenied !== selected && job && job !== "missing" && (

@@ -1116,3 +1116,87 @@ before reverting the source or applying the 006 down migration. Preserve
 personal records first. The down migration refuses to proceed while personal
 workspaces or owner-checked entries exist. Next proposed task remains G3
 manual, version-pinned connections and report-ready references.
+
+## G3 manual legal-to-policy connections — 2026-12-10
+
+The owner approved local implementation and verification of manual links
+between reviewed provisions and exact passages of private policies. Work
+began from `84227e068fb49f9440b0bd0c7790b99cd4b26385` in the detached
+checkout `/tmp/pb-corpus-release`. The original working checkout was left
+intact. The G3 work remains uncommitted in the detached checkout.
+
+- Added `apps/api/src/connections.ts`, `source-references.ts`, migration
+  008 up/down, and `packages/contracts/src/connections.ts`. Updated the
+  contract barrel, identity registration, and legal source queries.
+- Added `apps/web/src/connections.tsx` and wired the feature into Clause
+  Explorer and the private library. Updated CSS, environment template,
+  README, the decision record, and the legal API, legal browser and
+  environment-template tests.
+- The opt-in feature supports manual policy implements/refers-to links,
+  source navigation, edit and retract. It checks both resource ACLs
+  and legal rights on every operation. Legal references use the original
+  reviewed revision. Policy references retain an extracted passage and
+  UTF-16 range tied to its document version. The database enforces
+  same-workspace endpoints, active uniqueness, and revision history.
+
+Verification so far:
+
+- `npm run format:check`, `npm run lint`, `npm run typecheck`,
+  `npm run test:unit`, `npm run test:integration`, `npm run build`,
+  and `git diff --check` passed. The default API run reported seven
+  passing files. Built JS entry was 119.71 kB gzip and the lazy
+  connections chunk 3.02 kB gzip.
+- `npm run security:check` initially failed because the exact template test
+  needed the new disabled flag. Rerun passed with zero npm audit findings.
+- `bash /tmp/pb-g3-verify.sh` applied migration 008 up/down/up after 001–007
+  on a disposable database. With synthetic fixtures and G3 enabled,
+  `node --import tsx --test --experimental-test-isolation=none apps/api/src/corpus.test.ts apps/api/src/legal-library.test.ts`
+  passed six cases. G3 checks included duplicate rejection, concurrent
+  revision conflict, cross-workspace denial, access and rights revocation,
+  exact policy excerpt and a pinned prior legal revision after a source edit.
+- `npm run test:e2e -- corpus.spec.ts legal-library.spec.ts ingestion.spec.ts --output=test-results/g3`
+  passed all four cases in 2.4 minutes. The browser saved a manual link using
+  a keyboard-selected passage and reopened both pinned sources. The test
+  captured 24 legal and policy screenshots and passed its axe checks.
+  Visual review found the mobile shortcut bar crossed the private policy
+  page in the full-page capture. Reused the existing scroll-pane layout for
+  policy details with a Connections panel and extended the focused browser
+  check to assert heading visibility above the shortcut bar as well as
+  rationale editing and retraction. Format, lint, typecheck, build and
+  `git diff --check` passed after this adjustment. The revised entry bundle
+  was 119.70 kB gzip.
+- `bash /tmp/pb-g3-final.sh` repeated the six disposable database-backed
+  checks and migration up/down/up. Its focused browser command
+  `npm run test:e2e -- legal-library.spec.ts --output=test-results/g3-final`
+  passed in 1.1 minutes. It captured 24 final images across the three
+  screens in both languages and themes, with zero axe violations and
+  the heading above the mobile shortcuts on both connection surfaces.
+  Reviewed the final mobile Dhivehi and desktop English policy captures.
+  The browser edited and retracted the synthetic connection successfully.
+  At the end, PostgreSQL used 7.32% CPU and 37.25 MiB, and Keycloak
+  used 0.26% CPU and 561.8 MiB. Both sets of disposable services stopped.
+  Catalog-scale load and physical devices remain unverified.
+
+Only the disposable databases were migrated. Disable the feature by
+unsetting `PB_CONNECTIONS_ENABLED` and restarting. Preserve retained links
+before a schema rollback. Migration 008 down refuses to remove connections
+with retained history. The next proposed task is the first cited report
+draft using the exact-source reference contracts and permission checks.
+
+### G3 source release — 2026-12-10
+
+The owner approved a direct fast-forward release to `origin/main` from
+`84227e068fb49f9440b0bd0c7790b99cd4b26385`. The release includes the 19 G3
+source, migration, test, configuration and documentation files listed above.
+The original checkout was preserved. Publishing the source does not run a
+migration or deploy the application.
+
+Release reruns passed: `npm run format:check`, `npm run lint`,
+`npm run typecheck`, `npm run test:unit`, `npm run test:integration`,
+`npm run build`, `npm run security:check` and `git diff --check`.
+The security audit found zero vulnerabilities. The focused database and
+browser results above apply to the release source. The local preview
+remains active at `http://localhost:5173` using the existing synthetic
+database. Sign-in, Legal Library, and Add connection were verified when
+the preview started, and `curl -fsS http://127.0.0.1:5173/api/v1/health`
+returned an OK response during release checks. The feature remains opt-in.

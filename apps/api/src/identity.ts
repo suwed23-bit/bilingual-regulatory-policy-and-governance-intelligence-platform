@@ -1,4 +1,5 @@
 import { registerCorpus } from "./corpus.js";
+import { registerConnections } from "./connections.js";
 import { registerTranslation } from "./translation.js";
 import { localTranslator } from "./translation-provider.js";
 import { startTranslationWorker } from "./translation-worker.js";
@@ -78,6 +79,12 @@ export async function registerIdentity(
     registerCorpus(app, db, principal, origin.origin);
 
   if (documentRoot) {
+    if (
+      ingestionEnabled &&
+      process.env.PB_LEGAL_ENABLED === "true" &&
+      process.env.PB_CONNECTIONS_ENABLED === "true"
+    )
+      registerConnections(app, db, principal, origin.origin);
     registerDocuments(
       app,
       db,

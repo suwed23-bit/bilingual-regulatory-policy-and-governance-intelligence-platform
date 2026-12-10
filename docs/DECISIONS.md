@@ -188,3 +188,21 @@ The formal builder, pilot trainer and candidate evaluator retain independent
 reference and promotion requirements. Use the current offline trainer with a
 distinct explicitly authorized run record. Keep machine-assisted material out
 of training pending a separate eligibility decision.
+
+## G3 manual connections and exact source references — 2026-12-10
+
+The owner approved a local implementation and synthetic verification of
+manual policy-to-legal links. Migration 008 stores the two exact endpoints,
+an immutable excerpt of the extracted policy passage, and an append-only
+history of revisions and retractions. The two relationship types express a
+user's rationale. The server rechecks the policy ACL and the legal staging,
+rights, membership and curator conditions on each request. Writes also need
+an active owner, admin or editor role. Concurrent revisions use an expected
+revision and new active duplicates are constrained in PostgreSQL.
+
+The policy passage is identified by the document version, anchor and UTF-16
+offsets. It remains an extracted passage. The legal endpoint uses the reviewed
+provision revision. These version-bound contracts and shared source access
+predicates can be reused in the report citation resolver. G3 retains its local
+feature flag and requires separate approval for real-source acquisition,
+publication, deployment, and report export.

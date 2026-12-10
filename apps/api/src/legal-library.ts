@@ -7,7 +7,7 @@ import {
   legalSourceInput,
   provisionChange,
 } from "../../../packages/contracts/src/index.js";
-import { documentAccess, serveOriginal } from "./document-access.js";
+import { serveOriginal } from "./document-access.js";
 import {
   applyProvisionChange,
   normalizeLegalSearch,
@@ -15,14 +15,14 @@ import {
   suggestProvisions,
 } from "./provisions.js";
 
+import {
+  legalSourceAccess as access,
+  legalSourceJoins as joins,
+} from "./source-references.js";
+
 const path = "/api/v1/workspaces/:workspaceId/legal";
 const curator = `SELECT 1 FROM legal_curators c JOIN memberships m USING (workspace_id,user_id)
  WHERE c.workspace_id=$1 AND c.user_id=$2 AND m.status='active'`;
-const access = `${documentAccess} AND s.rights='permitted'
- AND EXISTS (SELECT 1 FROM legal_curators c WHERE (c.workspace_id,c.user_id)=(d.workspace_id,$1))`;
-const joins = `FROM legal_instruments i JOIN documents d ON
- (i.workspace_id,i.document_id)=(d.workspace_id,d.id)
- JOIN legal_sources s ON (i.workspace_id,i.source_id)=(s.workspace_id,s.id)`;
 const ids = z.object({
   workspaceId: z.uuid(),
   sourceId: z.uuid().optional(),
