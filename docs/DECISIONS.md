@@ -206,3 +206,6 @@ provision revision. These version-bound contracts and shared source access
 predicates can be reused in the report citation resolver. G3 retains its local
 feature flag and requires separate approval for real-source acquisition,
 publication, deployment, and report export.
+
+## v3 owner direction — 2026-12-11
+Owner reported missing Add functionality in preview and clarified product: import laws/guidelines and company-specific policies/SOPs into editable structured text, optional translation and original attachment, universal connections, cases with details/evidence and AI investigation/report generation, full manual editing and translation/export. Approved specification/roadmap/UI/architecture revision. P0–P2 usable owner preview, library and companies supersede previous G4-first priority; case AI central. Preserve existing G1–G3, Corpus Studio, security/data and experimental language work. Simplify personal onboarding and expose disabled reasons without permission bypass. No implementation/deployment approved by this planning update. Actual owner acceptance gate each milestone.
