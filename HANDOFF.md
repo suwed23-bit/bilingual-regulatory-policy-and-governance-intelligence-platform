@@ -1200,3 +1200,50 @@ remains active at `http://localhost:5173` using the existing synthetic
 database. Sign-in, Legal Library, and Add connection were verified when
 the preview started, and `curl -fsS http://127.0.0.1:5173/api/v1/health`
 returned an OK response during release checks. The feature remains opt-in.
+
+## Dhivehi OCR pilot and partial extraction coverage — 2026-12-11
+
+The owner approved a local Dhivehi OCR pilot and requested publication of the
+handoff. Work took place on local `main` at `2e6b0ad` with earlier changes
+preserved. The private preview's prior upload, sign-in and extraction fixes
+are local workspace changes. This handoff release contains documentation only.
+
+Installed Ubuntu's `tesseract-ocr`, `tesseract-ocr-div`, and `poppler-utils`
+with `sudo apt-get update && sudo apt-get install -y --no-install-recommends
+tesseract-ocr tesseract-ocr-div poppler-utils`. Tested Tesseract 5.3.4 with
+the packaged Dhivehi model, upstream Dhivehi best model, and upstream
+Thaana script model. The models and synthetic benchmark remain outside Git.
+
+- `node /tmp/pb-dhivehi-ocr-fixture.mjs` generated three clean synthetic
+  Thaana scans and a two-page mixed PDF using the licensed Noto Sans Thaana
+  already bundled in the application.
+- `python3 /tmp/pb-dhivehi-ocr-bench.py` and
+  `python3 /tmp/pb-dhivehi-ocr-script-bench.py` ran three samples per
+  candidate at page segmentation modes 3, 4, 6, 11, 12 and 13. Character
+  error rates preserve diacritics and digits, normalizing Unicode,
+  whitespace and bidi controls. The best settings for the packaged
+  Dhivehi, upstream Dhivehi best, and standalone Thaana models had
+  52.2%, 50.6%, and 73.9% character error, respectively. All configurations
+  correctly recognized zero of three article numbers. This is a small
+  screening test, not a general accuracy estimate.
+- Poppler rasterized the image-only page of the mixed PDF. Direct Tesseract
+  processing made comparable errors. OCR was kept disabled and no user
+  document was used for testing or sent to any external provider.
+- `apps/web/src/library.tsx` displays the number of pages with extracted
+  text for partial or image-only PDFs. Existing text and extraction
+  records are preserved. `docs/DECISIONS.md` records the pilot decision.
+- `bash /tmp/pb-dhivehi-coverage-browser.sh` verified one text page and
+  one image-only page in the disposable preview, preserving the extracted
+  content and reporting 1 of 2 pages with text. Four screenshots under
+  `test-results/dhivehi-ocr-pilot/` cover 390 and 1440 px, light and dark,
+  English and Dhivehi. The test passed its width and axe checks.
+- `npm run format:check`, `npm run lint`, `npm run typecheck`,
+  `npm run test:unit`, `npm run test:integration`, `npm run build`,
+  `npm run security:check`, and `git diff --check` passed. The
+  default integration run reported six test files and the audit
+  reported zero vulnerabilities.
+
+There were no database migrations. Reverting the Library display change
+rolls back the application change. The proposed next OCR step is to benchmark
+a different local model with clean and degraded scans, checking reading order,
+diacritics and every legal reference before enabling OCR in the preview.
