@@ -12,16 +12,8 @@ test("desktop navigation, deep links, collapse and planned modules", async ({
     ["AI Assistant", "/assistant"],
     ["Translator", "/translator"],
     ["Document Library", "/library"],
-    ["Knowledge Graph", "/knowledge-graph"],
     ["Legal Library", "/legal-library"],
     ["Clause Explorer", "/clause-explorer"],
-    ["Conflicts & Gaps", "/conflicts-gaps"],
-    ["Impact Analysis", "/impact-analysis"],
-    ["Compliance", "/compliance"],
-    ["Corpus Studio", "/corpus"],
-    ["Terminology", "/terminology"],
-    ["Policy Builder", "/policy-builder"],
-    ["History", "/history"],
     ["Settings", "/settings"],
     ["Account", "/account"],
   ] as const) {
@@ -38,7 +30,9 @@ test("desktop navigation, deep links, collapse and planned modules", async ({
   await page.goForward();
   await expect(page).toHaveURL(/\/account$/);
   await page.goto("/knowledge-graph");
-  await expect(page.getByText(/Planned\./)).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Page unavailable" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Toggle sidebar" }).click();
   await page.reload();
   await expect(
@@ -63,7 +57,7 @@ test("mobile keyboard drawer and configurable shortcuts", async ({ page }) => {
   await more.focus();
   await more.press("Enter");
   const drawer = page.getByRole("dialog");
-  await expect(drawer.getByRole("link")).toHaveCount(16);
+  await expect(drawer.getByRole("link")).toHaveCount(8);
   await page.keyboard.press("Escape");
   await expect(drawer).toBeHidden();
   await expect(more).toBeFocused();

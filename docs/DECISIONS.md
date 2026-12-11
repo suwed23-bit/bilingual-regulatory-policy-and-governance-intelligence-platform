@@ -209,3 +209,16 @@ publication, deployment, and report export.
 
 ## v3 owner direction — 2026-12-11
 Owner reported missing Add functionality in preview and clarified product: import laws/guidelines and company-specific policies/SOPs into editable structured text, optional translation and original attachment, universal connections, cases with details/evidence and AI investigation/report generation, full manual editing and translation/export. Approved specification/roadmap/UI/architecture revision. P0–P2 usable owner preview, library and companies supersede previous G4-first priority; case AI central. Preserve existing G1–G3, Corpus Studio, security/data and experimental language work. Simplify personal onboarding and expose disabled reasons without permission bypass. No implementation/deployment approved by this planning update. Actual owner acceptance gate each milestone.
+
+## First v3 personal library slice — 2026-12-11
+
+The owner approved an isolated synthetic preview and a paste-first text
+library. Keep the existing OIDC, workspace memberships, legal staging and
+G3 scope checks. Private manual entries require an active workspace owner
+and remain scoped to their creator. They carry no claim of verified legal
+authority. Store the exact pasted input and SHA-256 once, and append edited
+text and ordered provision ranges with optimistic revision checks. Search
+uses a normalized copy and checks workspace and owner before returning
+results. Migration 010 adds new tables and refuses populated rollback.
+Corpus Studio remains available under Settings → Advanced tools. The v3
+roadmap governs subsequent work after preview acceptance.

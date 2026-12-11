@@ -1,19 +1,13 @@
 import {
   Bot,
   BookOpen,
-  ChartNoAxesCombined,
   FileSearch,
   Files,
-  GitFork,
-  History,
   House,
   Languages,
-  ListChecks,
   Menu,
-  PenLine,
   Scale,
   Settings,
-  ShieldAlert,
   UserRound,
 } from "lucide-react";
 
@@ -22,44 +16,16 @@ export const routes = {
   assistant: ["/assistant", "AI Assistant", "އެއައި އެހީ", Bot],
   translator: ["/translator", "Translator", "ތަރުޖަމާ", Languages],
   library: ["/library", "Document Library", "ލިޔުންތަކުގެ ލައިބްރަރީ", Files],
-  graph: ["/knowledge-graph", "Knowledge Graph", "މައުލޫމާތުގެ ގްރާފު", GitFork],
   legal: ["/legal-library", "Legal Library", "ޤާނޫނީ ލައިބްރަރީ", Scale],
   clauses: ["/clause-explorer", "Clause Explorer", "މާއްދާތައް", FileSearch],
-  conflicts: [
-    "/conflicts-gaps",
-    "Conflicts & Gaps",
-    "ޚިލާފުތަކާއި ހުސްތަންތައް",
-    ShieldAlert,
-  ],
-  impact: [
-    "/impact-analysis",
-    "Impact Analysis",
-    "އަސަރު ބަލައިލުން",
-    ChartNoAxesCombined,
-  ],
-  compliance: ["/compliance", "Compliance", "އަމަލުކުރުން", ListChecks],
   corpus: ["/corpus", "Corpus Studio", "ކޯޕަސް ސްޓޫޑިއޯ", BookOpen],
-  terms: ["/terminology", "Terminology", "އިސްތިލާހުތައް", BookOpen],
-  policy: ["/policy-builder", "Policy Builder", "ސިޔާސަތު ލިޔުން", PenLine],
-  history: ["/history", "History", "ތާރީޚު", History],
   settings: ["/settings", "Settings", "ސެޓިންގްސް", Settings],
   account: ["/account", "Account", "އެކައުންޓު", UserRound],
   more: ["", "More", "އިތުރު", Menu],
 } as const;
 export type Route = keyof typeof routes;
-export const planned = [
-  "assistant",
-  "graph",
-  "conflicts",
-  "impact",
-  "compliance",
-  "terms",
-  "policy",
-  "history",
-] as const;
 export const groups: Route[][] = [
-  ["home", "assistant", "translator", "library"],
-  ["graph", "legal", "clauses", "conflicts", "impact"],
-  ["compliance", "corpus", "terms", "policy", "history"],
+  ["home", "library", "assistant", "translator"],
+  ["legal", "clauses"],
   ["settings", "account"],
 ];

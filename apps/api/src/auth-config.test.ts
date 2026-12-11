@@ -24,3 +24,27 @@ test("identity is opt-in and validates redirects and transport", () => {
   );
   assert.throws(() => authConfig({ ...valid, PB_OIDC_CLIENT_SECRET: "" }));
 });
+
+test("forwarded preview backchannel is restricted to the configured HTTPS issuer", () => {
+  const preview = {
+    ...valid,
+    PB_APP_ORIGIN: "https://preview.example.invalid",
+    PB_OIDC_ISSUER:
+      "https://preview.example.invalid/preview-idp/realms/policybridge",
+    PB_OIDC_PREVIEW_BACKCHANNEL: "true",
+  };
+  assert.equal(authConfig(preview)?.previewBackchannel, true);
+  assert.throws(
+    () => authConfig({ ...preview, PB_OIDC_ISSUER: valid.PB_OIDC_ISSUER }),
+    /Invalid preview/,
+  );
+  assert.throws(
+    () =>
+      authConfig({
+        ...preview,
+        PB_OIDC_ISSUER:
+          "https://other.example.invalid/preview-idp/realms/policybridge",
+      }),
+    /Invalid preview/,
+  );
+});

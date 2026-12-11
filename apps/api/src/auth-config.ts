@@ -6,6 +6,7 @@ const configSchema = z.strictObject({
   clientId: z.string().min(1),
   clientSecret: z.string().min(1),
   origin: z.url(),
+  previewBackchannel: z.boolean().optional(),
 });
 
 export type AuthConfig = z.infer<typeof configSchema>;
@@ -21,6 +22,7 @@ export function authConfig(env: NodeJS.ProcessEnv): AuthConfig | undefined {
     clientId: env.PB_OIDC_CLIENT_ID,
     clientSecret: env.PB_OIDC_CLIENT_SECRET,
     origin: env.PB_APP_ORIGIN,
+    previewBackchannel: env.PB_OIDC_PREVIEW_BACKCHANNEL === "true" || undefined,
   });
   const origin = new URL(config.origin);
   const issuer = new URL(config.issuer);
@@ -42,5 +44,12 @@ export function authConfig(env: NodeJS.ProcessEnv): AuthConfig | undefined {
   ) {
     throw new Error("Invalid application origin or database scheme");
   }
+  if (
+    config.previewBackchannel &&
+    (origin.protocol !== "https:" ||
+      issuer.origin !== origin.origin ||
+      issuer.pathname !== "/preview-idp/realms/policybridge")
+  )
+    throw new Error("Invalid preview identity endpoint");
   return config;
 }

@@ -97,37 +97,7 @@ select {
 .skip:focus {
   transform: none;
 }
-.specimen {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  border: 1px solid var(--border);
-  border-radius: 0.45rem;
-  background: var(--elevated);
-}
-.specimen section {
-  padding: 1.2rem;
-}
-.specimen section + section {
-  border-block-start: 1px solid var(--border);
-}
-@media (min-width: 901px) {
-  .specimen section + section {
-    border-block-start: 0;
-  }
-  .specimen {
-    column-gap: 1px;
-    background: var(--border);
-    overflow: hidden;
-  }
-  .specimen section {
-    background: var(--elevated);
-  }
-}
-@media (max-width: 900px) {
-  .specimen {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
+
 @media (max-width: 767px) {
   aside {
     border-inline-end: 0;
@@ -665,33 +635,58 @@ button:disabled {
 
 @media (max-width: 767px) {
   #root:has(
-    :is(.legal-page, .corpus-studio, .library-extraction .connections-panel)
+    :is(
+      .legal-page,
+      .corpus-studio,
+      .knowledge-page,
+      .library-extraction .connections-panel
+    )
   ) {
     display: grid;
     block-size: 100dvh;
     grid-template-rows: minmax(0, 1fr) auto;
   }
   #root:has(
-      :is(.legal-page, .corpus-studio, .library-extraction .connections-panel)
+      :is(
+        .legal-page,
+        .corpus-studio,
+        .knowledge-page,
+        .library-extraction .connections-panel
+      )
     )
     .application {
     min-block-size: 0;
   }
   #root:has(
-      :is(.legal-page, .corpus-studio, .library-extraction .connections-panel)
+      :is(
+        .legal-page,
+        .corpus-studio,
+        .knowledge-page,
+        .library-extraction .connections-panel
+      )
     )
     .application-body {
     overflow-y: auto;
     scroll-padding-block: 1rem;
   }
   #root:has(
-      :is(.legal-page, .corpus-studio, .library-extraction .connections-panel)
+      :is(
+        .legal-page,
+        .corpus-studio,
+        .knowledge-page,
+        .library-extraction .connections-panel
+      )
     )
     .mobile-shortcuts {
     position: static;
   }
   #root:has(
-      :is(.legal-page, .corpus-studio, .library-extraction .connections-panel)
+      :is(
+        .legal-page,
+        .corpus-studio,
+        .knowledge-page,
+        .library-extraction .connections-panel
+      )
     )
     main {
     padding-block-end: 1.5rem;
@@ -721,4 +716,41 @@ button:disabled {
 .connections-panel blockquote {
   white-space: pre-wrap;
   margin-inline: 1rem;
+}
+
+.knowledge-form fieldset {
+  display: grid;
+  gap: 0.75rem;
+  min-inline-size: 0;
+  border: 1px solid var(--border);
+  border-radius: 0.35rem;
+}
+.knowledge-form label {
+  display: grid;
+  gap: 0.25rem;
+  margin-block: 0;
+}
+.knowledge-form input,
+.knowledge-form textarea,
+.knowledge-form select {
+  max-inline-size: 100%;
+}
+.knowledge-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.knowledge-form input,
+.knowledge-form textarea,
+.knowledge-page button {
+  min-block-size: 44px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.35rem;
+  padding: 0.45rem 0.6rem;
+  font: inherit;
+}
+.knowledge-page h1 {
+  overflow-wrap: anywhere;
 }

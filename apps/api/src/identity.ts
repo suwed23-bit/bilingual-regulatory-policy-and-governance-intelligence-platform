@@ -1,3 +1,4 @@
+import { registerKnowledge } from "./knowledge.js";
 import { registerCorpus } from "./corpus.js";
 import { registerConnections } from "./connections.js";
 import { registerTranslation } from "./translation.js";
@@ -41,6 +42,28 @@ export async function registerIdentity(
     config.clientSecret,
     undefined,
     {
+      ...(config.previewBackchannel && {
+        [oidc.customFetch]: (input, init) => {
+          const target = new URL(input);
+          if (
+            target.origin !== issuerUrl.origin ||
+            !target.pathname.startsWith("/preview-idp/")
+          ) {
+            throw new Error("Unexpected preview identity endpoint");
+          }
+          const local = new URL("http://127.0.0.1:8084");
+          local.pathname = target.pathname;
+          local.search = target.search;
+          return fetch(local, {
+            ...init,
+            body:
+              init.body instanceof Uint8Array
+                ? Uint8Array.from(init.body)
+                : init.body,
+            redirect: "error",
+          });
+        },
+      }),
       execute:
         issuerUrl.protocol === "http:"
           ? [oidc.allowInsecureRequests, oidc.enableNonRepudiationChecks]
@@ -74,6 +97,9 @@ export async function registerIdentity(
     );
     return result.rows[0]?.user_id;
   }
+
+  if (process.env.PB_KNOWLEDGE_ENABLED === "true")
+    registerKnowledge(app, db, principal, origin.origin);
 
   if (process.env.PB_CORPUS_ENABLED === "true")
     registerCorpus(app, db, principal, origin.origin);

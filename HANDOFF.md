@@ -1200,3 +1200,108 @@ remains active at `http://localhost:5173` using the existing synthetic
 database. Sign-in, Legal Library, and Add connection were verified when
 the preview started, and `curl -fsS http://127.0.0.1:5173/api/v1/health`
 returned an OK response during release checks. The feature remains opt-in.
+
+## v3 private preview and paste-first P1 — 2026-12-11
+
+The owner replied “proceed” to P0, paste-first P1, and the bounded
+navigation and documentation cleanup. Worktree `/tmp/policybridge-v3-paste`,
+branch `policybridge-v3-paste`, base `ee24ee16d9998855b2399b196d256447380e94de`.
+The original checkout's 33 changed/untracked paths were preserved. Its
+remote tracking ref was fetched. Local-only 009/chunked upload work and the
+existing corpus changes were not merged. No commit, push, production
+deployment, permission change or retained environment migration.
+
+- API, contracts and storage: `.env.example`, `apps/api/src/identity.ts`,
+  `apps/api/src/auth-config.ts` and its test, `apps/api/src/knowledge.ts`,
+  `packages/contracts/src/knowledge.ts` and its test, and
+  `infra/db/migrations/010_knowledge.{up,down}.sql`.
+- UI: `apps/web/src/{knowledge,home,shell,routes,settings}.tsx`,
+  `apps/web/src/{preferences.ts,styles.css}`, `apps/web/vite.config.ts`.
+- Verification: `tests/e2e/{knowledge,shell}.spec.ts`,
+  `tests/security.test.ts`. Docs: `README.md`, `NEXT_TASK.md`,
+  `docs/{ARCHITECTURE,UI_DESIGN,DECISIONS}.md`, and this handoff.
+
+Private manual entries support four legal knowledge categories, exact pasted
+text with a SHA-256 hash, editable full text, ordered nested provision spans,
+append-only revisions with optimistic concurrency, and scoped lexical search.
+Entries carry unverified authority. Active owner membership and entry
+ownership scope each operation. Existing legal staging and G3 references
+use their existing models and IDs. The initial reader shows the latest
+revision; earlier revisions persist in the database. Provision ranges are
+UTF-16 offsets and must be adjusted after edits that move boundaries. The
+search response is bounded to 50 entries. Existing workspace sign-in and
+selection remain the entry point. Corpus Studio is in Advanced tools.
+The Phase 0 home specimen, disabled global search and seven retired
+placeholder screens were removed from the product surface. No package,
+standalone source file or data was deleted.
+
+Rollback: unset `PB_KNOWLEDGE_ENABLED` and restart. Preserve entries and their
+revisions. The down migration refuses populated rollback. To roll back the
+forwarded synthetic preview, stop only its disposable processes and
+containers. Apply no migration or fixture issuer change to retained data.
+The scoped loopback identity backchannel is opt-in for the exact HTTPS
+preview issuer. See README for startup assumptions. Import-to-structured-text,
+company creation, attachment policy, and owner acceptance remain separate.
+
+### Verification record
+
+- `npm ci` failed in the sandbox when esbuild's binary check received
+  EPERM, then passed with command approval in the isolated worktree.
+- `npm run test:unit` passed both contract files. `npm run test:integration`
+  passed the seven API files with default optional environments. The separate
+  PostgreSQL-backed `PB_LEGAL_TEST_ADMIN_URL=… PB_LEGAL_TEST_APP_URL=… node
+  --import tsx --test apps/api/src/legal-library.test.ts` passed both tests
+  including staged import and revocation. Migration 010 passed up/down/up
+  after 001–008 on the disposable database.
+- `npm run security:check` passed the npm audit with zero vulnerabilities
+  and passed the configuration test. One subsequent invocation had a
+  restricted registry DNS error and passed on the approved retry.
+- `npm run test:e2e -- --output=test-results/v3-owner` initially failed
+  startup due to a Zod schema construction error. After correcting it,
+  the complete run had 32 passed, 5 skipped and 2 failed. Skips covered
+  corpus (two), ingestion, legal browser and model translation, whose optional
+  stacks or fixtures were absent. Failures were a localhost/127.0.0.1 cookie
+  mismatch in the new test and an obsolete drawer link count. Both test
+  errors were corrected. An intermediate focused rerun reached saved revision
+  2, original-text verification, validation, and search, then its shared
+  preview shut down during screenshots.
+- Disposable forwarded PostgreSQL and Keycloak measured 33.36 MiB at 0.11%
+  CPU and 568.6 MiB at 0.22% CPU in one `docker stats --no-stream` sample.
+  The entry JS was 118.49 kB gzip and the lazy knowledge chunk 4.25 kB gzip.
+  No catalog-scale performance or physical-device test was run.
+
+- The final `npm run format:check && npm run lint && npm run typecheck &&
+  npm run build && git diff --check` passed. Final JS sizes were 118.48 kB
+  gzip for entry and 4.26 kB gzip for lazy knowledge.
+- The corrected `npm run test:e2e -- --output=test-results/v3-final --grep
+  'owner saves|mobile keyboard drawer'` passed both tests in 37.8 seconds.
+  It verified the exact input, nested boundary validation at the contract
+  level, optimistic write races, invalid span rejection, anonymous and
+  cross-workspace denial, access revocation, bilingual lexical search,
+  responsive navigation and eight real reader captures with zero axe
+  violations. Screenshots are in
+  `test-results/v3-final/knowledge-owner-saves-and-searches-a-private-structured-law/`.
+  Foundation, shell and identity screenshots from the broader run are
+  under `test-results/v3-owner/`.
+
+The private 5173 forward is running with the disposable PostgreSQL and
+forwarded Keycloak. GitHub CLI confirmed private visibility. The preview
+launcher and browser diagnostics are local `/tmp/policybridge-v3-*.sh`
+scripts referenced above. The synthetic login is `north`; the password is
+kept in the Codespace terminal at
+`/tmp/policybridge-v3-forward/north-password` (mode 600). Select Synthetic
+North. The automated browser required the Codespaces token transport for
+the interstitial and same-origin redirects. That run reached actual Keycloak
+sign-in, workspace selection and the Add form on the forwarded origin.
+Forwarded Save received HTTP 403 via that transport. The complete workflow
+passed on localhost. Owner acceptance through the regular GitHub-signed-in
+browser remains pending. The next proposal after P0/P1 acceptance is
+PDF/TXT import into the same structured text workflow.
+
+### Source release approval
+
+On 2026-12-11 the owner approved a direct fast-forward of the isolated v3
+worktree to `origin/main` from `ee24ee1` with the forwarded Save limitation
+documented above. This is a source release. The knowledge feature remains
+off by default, and publication does not apply migration 010. Owner browser
+acceptance remains pending.

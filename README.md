@@ -337,3 +337,43 @@ source version, select it when creating a new connection.
 
 Unset `PB_CONNECTIONS_ENABLED` and restart to disable the feature while
 retaining its data. The down migration refuses to remove retained connections.
+
+## v3 private text library
+
+This slice adds owner-authored Laws, Regulations, Guidelines and Standards.
+In a disposable preview, apply `010_knowledge.up.sql` after the existing
+migrations, set `PB_KNOWLEDGE_ENABLED=true`, and restart the API. The feature
+also requires configured sign-in and an active owner membership. No curator
+account is needed for private manual entries. They carry unverified authority
+and remain visible only to their creating owner with active membership.
+Existing staged legal records still follow the curator and rights rules.
+
+Sign in, select the workspace, and use **Add knowledge** on Home or an Add
+action in Library. Paste the original text, edit the separate working copy,
+select a passage in the editor to add a provision, and save. Parent ranges
+must enclose their children. If an edit changes offsets, adjust the provision
+boundaries before saving. The reader shows the current version and the exact
+pasted input. The database retains earlier revisions. Library search checks
+title, instrument and provision numbers, and normalized English or Dhivehi
+text. It returns up to 50 private entries.
+
+PDF/TXT upload remains available in the existing private document library
+when storage and ingestion are configured. Upload-to-structured-text import,
+DOCX, OCR, company records, and attachment discard are outside this milestone.
+Unset `PB_KNOWLEDGE_ENABLED` and restart to hide the API while retaining data.
+The down migration refuses to run when entries exist.
+
+### Forwarded synthetic preview
+
+Keep the existing 5173 forward private. Set `PB_APP_ORIGIN` to the exact
+HTTPS forward, and set `PB_OIDC_ISSUER` to that origin followed by
+`/preview-idp/realms/policybridge`. Set `PB_OIDC_PREVIEW_BACKCHANNEL=true`
+for both application processes. On a disposable Keycloak instance, use
+`--http-relative-path=/preview-idp` and
+`--hostname="$PB_APP_ORIGIN/preview-idp"`, publishing its container port 8080
+on `127.0.0.1:8084`. Register only the exact forwarded callback
+`$PB_APP_ORIGIN/api/v1/auth/callback` and use the exact forwarded issuer for
+the synthetic owner fixture. Keep credentials in the private environment.
+Codespaces access and PolicyBridge sign-in are separate. The compatibility
+path uses a constrained loopback OIDC backchannel and preserves the HTTPS
+issuer and signed token checks. Existing localhost settings remain available.

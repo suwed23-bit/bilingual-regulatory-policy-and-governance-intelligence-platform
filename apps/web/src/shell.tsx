@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef } from "react";
-import { Menu, PanelLeft, Search, X } from "lucide-react";
+import { Menu, PanelLeft, X } from "lucide-react";
 import {
   Link,
   NavLink,
@@ -12,12 +12,18 @@ import {
 import { WorkspaceAccess, useWorkspace } from "./workspaces.js";
 import { Home } from "./home.js";
 import { SettingsPage } from "./settings.js";
-import { groups, planned, routes } from "./routes.js";
+import { groups, routes } from "./routes.js";
 import type { Route } from "./routes.js";
 import type { Settings } from "./preferences.js";
 
 const PrivateLibrary = lazy(async () => ({
   default: (await import("./library.js")).PrivateLibrary,
+}));
+const KnowledgeLibrary = lazy(async () => ({
+  default: (await import("./knowledge.js")).KnowledgeLibrary,
+}));
+const KnowledgeEditor = lazy(async () => ({
+  default: (await import("./knowledge.js")).KnowledgeEditor,
 }));
 const Translator = lazy(async () => ({
   default: (await import("./translator.js")).Translator,
@@ -154,14 +160,6 @@ export function Shell({
               PolicyBridge
             </Link>
             <WorkspaceAccess locale={settings.locale} access={access} />
-            <button
-              className="icon-action"
-              disabled
-              aria-label={dv ? "ހޯދުން މިހާރު ނެތް" : "Global search is planned"}
-              title={dv ? "ހޯދުން މިހާރު ނެތް" : "Global search is planned"}
-            >
-              <Search aria-hidden="true" />
-            </button>
             <Link
               className="icon-action"
               to="/account"
@@ -182,11 +180,30 @@ export function Shell({
                     <Home
                       key={workspace?.id}
                       workspace={workspace}
-                      preview={access.state.status === "disabled"}
                       locale={settings.locale}
                     />
                   }
                 />
+                {["/library/add", "/library/knowledge/:id"].map((path) => (
+                  <RouterRoute
+                    key={path}
+                    path={path}
+                    element={
+                      workspace ? (
+                        <KnowledgeEditor
+                          key={workspace.id + location.pathname}
+                          workspaceId={workspace.id}
+                          dv={dv}
+                        />
+                      ) : (
+                        <>
+                          <h1>{dv ? "މައުލޫމާތު" : "Knowledge library"}</h1>
+                          {unavailable}
+                        </>
+                      )
+                    }
+                  />
+                ))}
                 <RouterRoute
                   path="/library/:documentId?"
                   element={
@@ -319,23 +336,20 @@ export function Shell({
                     )
                   }
                 />
-                {planned.map((id) => (
-                  <RouterRoute
-                    key={id}
-                    path={routes[id][0]}
-                    element={
-                      <>
-                        <h1>{name(id)}</h1>
-                        <p>
-                          {dv
-                            ? "މި ޚިދުމަތް ފަހުން ލިބޭނެ. ފުރަތަމަ ލިޔުންތަކާއި ތަރުޖަމާ ތައްޔާރު ކުރެވޭނެ."
-                            : "Planned. This module will use reviewed documents and clause-level source references."}
-                        </p>
-                        <Link to="/library">{name("library")}</Link>
-                      </>
-                    }
-                  />
-                ))}
+                <RouterRoute
+                  path="/assistant"
+                  element={
+                    <>
+                      <h1>{name("assistant")}</h1>
+                      <p>
+                        {dv
+                          ? "އެއައި އެހީ މިހާރު ނުލިބޭ."
+                          : "AI investigation is currently unavailable."}
+                      </p>
+                      <Link to="/library">{name("library")}</Link>
+                    </>
+                  }
+                />
                 <RouterRoute
                   path="*"
                   element={
@@ -379,7 +393,17 @@ type WorkspaceProps = Pick<Parameters<typeof Home>[0], "locale"> & {
 };
 function LibraryPage(props: WorkspaceProps) {
   const { documentId } = useParams();
-  return <PrivateLibrary {...props} documentId={documentId} />;
+  return (
+    <>
+      {!documentId && (
+        <KnowledgeLibrary
+          workspaceId={props.workspace.id}
+          dv={props.locale === "dv"}
+        />
+      )}
+      <PrivateLibrary {...props} documentId={documentId} />
+    </>
+  );
 }
 function TranslatorPage(props: WorkspaceProps) {
   const { documentId } = useParams();

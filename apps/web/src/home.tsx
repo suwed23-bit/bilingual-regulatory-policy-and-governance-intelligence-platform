@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { specimen } from "../../../fixtures/synthetic/specimen.js";
 import { Link } from "react-router-dom";
 import { privateDocumentListSchema } from "../../../packages/contracts/src/index.js";
 import type {
@@ -11,10 +10,8 @@ import type { z } from "zod";
 export function Home({
   workspace,
   locale,
-  preview,
 }: {
   workspace?: Workspace;
-  preview?: boolean;
   locale: Preferences["locale"];
 }) {
   const dv = locale === "dv";
@@ -51,34 +48,13 @@ export function Home({
     <>
       <h1>{dv ? "މައި ޞަފްޙާ" : "Home"}</h1>
       <div className="action-row">
-        <Link className="primary-action" to="/translator">
+        <Link className="workspace-action" to="/translator">
           {dv ? "ލިޔުން ތަރުޖަމާ ކުރޭ" : "Translate document"}
         </Link>
-        <Link className="workspace-action" to="/library">
-          {dv ? "ލިޔުމެއް އަޕްލޯޑް ކުރޭ" : "Upload policy"}
+        <Link className="primary-action" to="/library/add">
+          {dv ? "މައުލޫމާތު އިތުރުކުރަން" : "Add knowledge"}
         </Link>
       </div>
-      {preview && (
-        <details>
-          <summary>{dv ? "ދެބަހުގެ ނަމޫނާ" : "Bilingual layout specimen"}</summary>
-          <div className="specimen">
-            <section lang="en" dir="ltr">
-              <h2>English</h2>
-              <p>{specimen.en}</p>
-            </section>
-            <section lang="dv" dir="rtl">
-              <h2>ދިވެހި</h2>
-              <p>
-                <bdi dir="ltr">4.2</bdi>
-                {specimen.dv.slice(3)}
-              </p>
-            </section>
-          </div>
-          <p className="muted">
-            <bdi dir="ltr">{specimen.reference}</bdi>
-          </p>
-        </details>
-      )}
       {workspace && (
         <section>
           <h2>{dv ? "ފަހުގެ ލިޔުންތައް" : "Recent documents"}</h2>

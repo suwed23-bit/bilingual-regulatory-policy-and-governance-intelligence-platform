@@ -28,6 +28,10 @@ export function SettingsPage({
   return (
     <div className="settings-page">
       <h1>{t("Settings", "ސެޓިންގްސް")}</h1>
+      <details>
+        <summary>{t("Advanced tools", "އިތުރު ތަކެތި")}</summary>
+        <Link to="/corpus">{t("Corpus Studio", "ކޯޕަސް ސްޓޫޑިއޯ")}</Link>
+      </details>
       <section>
         <h2>{t("Language and appearance", "ބަސް އަދި ފެންނަ ގޮތް")}</h2>
         <label>

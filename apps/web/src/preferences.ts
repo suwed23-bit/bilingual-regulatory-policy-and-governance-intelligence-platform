@@ -9,7 +9,6 @@ export const shortcut = z.enum([
   "more",
   "settings",
   "account",
-  "corpus",
 ]);
 export const preferences = preferencesSchema.extend({
   version: z.literal(1),
@@ -40,6 +39,17 @@ export const storageKey = "policybridge.preferences";
 export function readPreferences(): Settings {
   try {
     const stored = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+    if (
+      Array.isArray(stored?.shortcuts) &&
+      stored.shortcuts.includes("corpus")
+    ) {
+      const retained: unknown[] = stored.shortcuts.filter(
+        (item: unknown) => item !== "corpus",
+      );
+      stored.shortcuts = [
+        ...new Set([...retained, ...defaults.shortcuts]),
+      ].slice(0, Math.max(3, retained.length));
+    }
     return (
       preferences.safeParse(stored).data ?? {
         ...defaults,

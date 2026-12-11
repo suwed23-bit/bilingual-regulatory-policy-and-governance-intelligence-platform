@@ -12,6 +12,7 @@ test("configuration template disables external processing", () => {
     PB_CORPUS_ENABLED: "false",
     PB_LEGAL_ENABLED: "false",
     PB_CONNECTIONS_ENABLED: "false",
+    PB_KNOWLEDGE_ENABLED: "false",
     AI_ENABLED: "false",
     ALLOW_EXTERNAL_PRIVATE_PROCESSING: "false",
   });
